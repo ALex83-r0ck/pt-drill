@@ -2,7 +2,7 @@
 
 Calisthenics-Trainer im Militärstil für Smartphone und Desktop. Ein Einstufungstest misst deinen Ausgangswert, daraus entsteht ein 12-Wochen-Plan mit Progression. Ein geführter Timer begleitet dich Satz für Satz durch jedes Training. Es ist kein Gerät nötig außer einer Klimmzugstange.
 
-> **Status:** Der Prototyp läuft als Web-App und wird gerade im echten Training getestet. Die installierbare Offline-Version (PWA) entsteht in diesem Repo.
+> **Status:** Prototyp. `index.html` ist die komplette App in einer Datei und wird gerade im echten Training getestet. Die installierbare Offline-Version (PWA) entsteht als Nächstes in diesem Repo.
 
 ## Funktionen
 
