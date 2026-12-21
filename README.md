@@ -1,29 +1,35 @@
 # PT Drill
 
-Calisthenics-Trainer im Militärstil für Smartphone und Desktop. Ein Einstufungstest misst deinen Ausgangswert, daraus entsteht ein 12-Wochen-Plan mit Progression. Ein geführter Timer begleitet dich Satz für Satz durch jedes Training. Es ist kein Gerät nötig außer einer Klimmzugstange.
+Heimtraining im Militärstil für Smartphone und Desktop, **ohne Geräte**: Stuhl, Tisch und Wand reichen, eine Klimmzugstange ist optional. Ein Profil (Alter, Gewicht, Größe, Gelenke) und ein Einstufungstest bestimmen den 12-Wochen-Plan. Ein geführter Timer begleitet dich Satz für Satz durch jedes Training. Diagramme, Rekorde, Abzeichen und Wochenserien halten dich dran.
 
 > **Status:** Installierbare Web-App (PWA), funktioniert offline. Die Belastungskurve wird gerade im echten Training getestet.
 
 ## Funktionen
 
-- **Einstufungstest:** fünf Disziplinen. Daraus berechnen sich alle Wiederholungen im Plan.
+- **Profil auf dem Gerät:** Alter, Gewicht, Größe, Gelenke, die geschont werden sollen (Knie, Schultern, Handgelenke, unterer Rücken), Klimmzugstange ja oder nein. Die App tauscht danach Übungen aus, verlängert Pausen ab 50 Jahren und schätzt den Kalorienverbrauch. Kein Konto, kein Server.
+- **Knieschutz:** Bei Knieproblemen gibt es keine Kniebeugen, Ausfallschritte, Sprünge oder Burpees. Stattdessen kommen Glute Bridge, gestrecktes und seitliches Beinheben (kräftigt die Muskeln, die das Knie führen), Schattenboxen und Knieheben dran, und Laufen wird zu zügigem Gehen.
+- **Gelenk-Check:** Nach jedem Training fragst du dich: gut, spürbar oder Schmerz? Bei „spürbar“ werden die Beinübungen der nächsten Einheit 30 % leichter. Bei „Schmerz“ fallen sie weg, und die App rät zur ärztlichen Abklärung, falls das anhält.
+- **Aufwärmen:** Jede Einheit beginnt mit 2 Minuten lockerem Knieheben.
+- **Einstufungstest:** fünf Disziplinen, passend zum Profil. Daraus berechnen sich alle Wiederholungen im Plan.
 - **12-Wochen-Plan:** Kraft, Zirkel, Pyramide und Lauf im Wochenrhythmus, mit wachsender Last und Entlastungswochen.
 - **Workout-Timer:** Übung und Zielzahl Satz für Satz, automatische Pausen mit Countdown-Piepen und deutscher Sprachansage. Die tatsächlich geschafften Wiederholungen trägst du mit +/− ein.
-- **Fortschritt:** Verlaufskurve pro Testdisziplin, Zahl der Einheiten, Trainingsminuten, Liste der letzten Einheiten.
-- **Übungsbibliothek:** 12 Übungen mit Bildern (Start- und Endposition), Ausführung, je einer leichteren und einer schwereren Variante. Die Bilder erscheinen auch im Timer bei der aktuellen Übung.
+- **Fortschritt als Diagramme:** Verlauf pro Testdisziplin mit Rekordpunkt, Minuten oder kcal pro Woche, Wiederholungen pro Einheit für jede deiner Übungen.
+- **Motivation:** Wochenserie (Wochen in Folge mit mindestens 3 Einheiten), 14 Abzeichen, persönliche Rekorde, geschätzte Kalorien, Spruch des Tages, nächstes Abzeichen auf der Startseite, Hinweis nach 3 Tagen Pause.
+- **Erinnerung:** Die Trainingstage als Kalenderdatei (.ics) mit Erinnerung 15 Minuten vorher. Der Kalender des Handys erinnert dich zuverlässig, auch wenn die App geschlossen ist. Echte Push-Nachrichten kann eine Web-App ohne Server nicht verlässlich schicken, deshalb dieser Weg.
+- **Übungsbibliothek:** über 20 Übungen mit animierten Figuren, Ausführung, je einer leichteren und einer schwereren Variante. Die Figuren erscheinen auch im Timer.
 - **Offline und installierbar:** Als App auf den Homescreen legen, ohne App Store. Funktioniert ohne Netz.
 - **Backup:** Daten als JSON-Datei herunterladen und wieder laden, auch auf einem anderen Gerät.
-- **Automatische Skalierung:** Bei weniger als 3 Klimmzügen gibt es negative Klimmzüge, bei weniger als 8 Liegestützen erhöhte Liegestütze.
+- **Automatische Skalierung:** Bei weniger als 8 Liegestützen gibt es erhöhte Liegestütze am Stuhl. Mit Klimmzugstange und weniger als 3 Klimmzügen gibt es negative Klimmzüge.
 
 ### Einstufungstest
 
 | Disziplin | Messung |
 |---|---|
-| Liegestütze | maximale Wiederholungen am Stück |
-| Klimmzüge | maximale Wiederholungen am Stück |
-| Sit-ups | Wiederholungen in 2 Minuten |
+| Liegestütze (Schulter: erhöht am Stuhl) | maximale Wiederholungen am Stück |
+| Rudern am Tisch (mit Stange: Klimmzüge, Schulter: Superman) | maximale Wiederholungen |
+| Sit-ups (Rücken: Dead Bug) | Wiederholungen in 2 Minuten |
 | Unterarmstütz | Haltezeit in Sekunden |
-| Burpees | Wiederholungen in 3 Minuten |
+| Burpees (Knie: Knieheben 1 Minute, Gewicht oder Alter: Step-back-Burpees) | Wiederholungen in 3 Minuten |
 
 Neu getestet wird am Samstag der Wochen 4 und 8 sowie in Woche 12 (Abschlusstest). Danach passt sich der Plan an.
 
@@ -72,6 +78,10 @@ Alle Daten bleiben **nur auf dem jeweiligen Gerät**, im Speicher des Browsers. 
 - Handy und Laptop synchronisieren sich **nicht** automatisch. Zum Umziehen: unter *Fortschritt*, dann *Backup herunterladen* und auf dem anderen Gerät *Backup laden*.
 - Wenn du Browserdaten löschst oder die App deinstallierst, sind die Daten weg. iOS kann den Speicher von Web-Apps nach längerer Nichtnutzung leeren. **Mach regelmäßig ein Backup.**
 
+## Gesundheit und Grenzen
+
+Die Anpassungen folgen gängigen, vorsichtigen Regeln: keine Stöße und kein tiefes Beugen unter Last fürs Knie, Hüft- und Oberschenkelmuskulatur kräftigen, Schmerz als Signal ernst nehmen. Sie ersetzen **keine** Diagnose. Die App weiß nicht, was mit deinem Knie los ist. Eine Physiotherapeutin oder ein Physiotherapeut kann dir sagen, welche Übungen für deinen Befund passen.
+
 ## Technik
 
 - Reines HTML, CSS und JavaScript, ohne Framework und ohne Build-Schritt
@@ -86,7 +96,8 @@ sw.js                  Service Worker
 manifest.webmanifest   PWA-Manifest
 fonts/                 Barlow, Barlow Condensed, Saira Stencil One (SIL OFL 1.1)
 icons/                 App-Icons inkl. maskable und Apple Touch Icon
-.github/workflows/     Deploy auf GitHub Pages
+tests/smoke.mjs        Browsertest: klickt die App auf Handy- und Desktop-Breite durch
+.github/workflows/     Test und Deploy auf GitHub Pages
 ```
 
 ## Lokal starten
@@ -99,9 +110,23 @@ python3 -m http.server 8080
 
 Dann `http://localhost:8080` im Browser öffnen. Lokal bleibt die Cache-Version `__BUILD__`. Damit du Änderungen sofort siehst, in den DevTools unter *Application → Service Workers* „Update on reload“ aktivieren.
 
+## Test
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+node tests/smoke.mjs
+```
+
+Der Test legt ein Profil mit Knieproblem an, macht den Einstufungstest, startet ein Zirkeltraining, füllt den Gelenk-Check aus, lädt die Kalenderdatei und öffnet alle Seiten. Er prüft unter anderem: keine Kniebeugen, Burpees oder Sprünge im Plan, kein seitliches Scrollen und keine JavaScript-Fehler. Mit `SHOTS=ordner` speichert er Screenshots.
+
 ## Deployment
 
-Jeder Push auf `main` baut und veröffentlicht die Seite über GitHub Actions (`.github/workflows/pages.yml`). Dabei wird `__BUILD__` in `sw.js` durch den Commit-Hash ersetzt. Dadurch bekommt jede Version einen eigenen Cache, und installierte Apps sehen das Update.
+Die Pipeline (`.github/workflows/pages.yml`) hat zwei Schritte:
+
+1. **Test:** Bei jedem Pull Request und jedem Push auf `main` läuft der Browsertest. Die Screenshots liegen danach 7 Tage als Artefakt am Lauf.
+2. **Deploy:** Nur auf `main` und nur wenn der Test grün ist, geht die Seite live. Dabei wird `__BUILD__` in `sw.js` durch den Commit-Hash ersetzt. Dadurch bekommt jede Version einen eigenen Cache, und installierte Apps sehen das Update.
+
+Eine kaputte Version kommt so nicht mehr auf die Seite.
 
 Einmalig nötig: im Repo unter **Settings → Pages → Build and deployment → Source** auf **GitHub Actions** stellen.
 
@@ -109,6 +134,10 @@ Einmalig nötig: im Repo unter **Settings → Pages → Build and deployment →
 
 - [x] PWA: Manifest, Service Worker, App-Icons
 - [x] Export und Import der Daten (JSON) als Backup und zum Gerätewechsel
+- [x] Profil mit Gelenkschutz, Übungen ohne Geräte
+- [x] Diagramme, Abzeichen, Rekorde, Wochenserien, Kalorien
+- [x] Erinnerung über Kalenderdatei
+- [x] Automatischer Test vor jedem Deploy
 - [ ] Belastungskurve nach den Testwochen anpassen
 - [ ] Trainingstage frei wählbar
 - [ ] Optional: Sync zwischen Geräten
