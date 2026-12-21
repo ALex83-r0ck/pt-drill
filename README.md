@@ -10,7 +10,7 @@ Calisthenics-Trainer im Militärstil für Smartphone und Desktop. Ein Einstufung
 - **12-Wochen-Plan:** Kraft, Zirkel, Pyramide und Lauf im Wochenrhythmus, mit wachsender Last und Entlastungswochen.
 - **Workout-Timer:** Übung und Zielzahl Satz für Satz, automatische Pausen mit Countdown-Piepen und deutscher Sprachansage. Die tatsächlich geschafften Wiederholungen trägst du mit +/− ein.
 - **Fortschritt:** Verlaufskurve pro Testdisziplin, Zahl der Einheiten, Trainingsminuten, Liste der letzten Einheiten.
-- **Übungsbibliothek:** 12 Übungen mit Ausführung, je einer leichteren und einer schwereren Variante.
+- **Übungsbibliothek:** 12 Übungen mit Bildern (Start- und Endposition), Ausführung, je einer leichteren und einer schwereren Variante. Die Bilder erscheinen auch im Timer bei der aktuellen Übung.
 - **Offline und installierbar:** Als App auf den Homescreen legen, ohne App Store. Funktioniert ohne Netz.
 - **Backup:** Daten als JSON-Datei herunterladen und wieder laden, auch auf einem anderen Gerät.
 - **Automatische Skalierung:** Bei weniger als 3 Klimmzügen gibt es negative Klimmzüge, bei weniger als 8 Liegestützen erhöhte Liegestütze.
