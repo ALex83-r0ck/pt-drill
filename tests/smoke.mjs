@@ -27,7 +27,8 @@ let step = "";
 const check = (ok, msg) => { if (!ok) throw new Error(`${step}: ${msg}`); };
 
 const knee = true;
-async function run(name, viewport) {
+// noChair: ohne Stuhl, mit Rucksack. Sonst: Stuhl ja, kein Tisch, kein Rucksack
+async function run(name, viewport, { noChair = false } = {}) {
   const ctx = await browser.newContext({ viewport });
   const p = await ctx.newPage();
   p.on("pageerror", e => errors.push(`[${name}] ${e.message}`));
@@ -51,6 +52,7 @@ async function run(name, viewport) {
   await p.click("text=Profil anlegen");
   await p.fill("#p-age", "41"); await p.fill("#p-weight", "92"); await p.fill("#p-height", "182");
   await p.check("#p-j-knie");
+  if (noChair) { await p.uncheck("#p-chair"); await p.check("#p-pack"); }
   await shot("2-profil");
   await p.click("text=Speichern und Plan anpassen");
   await p.waitForTimeout(200);
@@ -66,6 +68,9 @@ async function run(name, viewport) {
   for (const bad of ["Kniebeugen", "Ausfallschritte", "Burpees", "Hampelmann"])
     check(!today.includes(bad), `Knie-Profil: ${bad} dürfen nicht im Plan sein`);
   check(today.includes("Aufwärmen"), "Aufwärmen fehlt im Plan");
+  check(today.includes("Runden im Wechsel"), "Kraft soll im Wechsel laufen, nicht Satz für Satz dieselbe Übung");
+  check(!today.includes("Tisch"), "Ohne Tisch darf kein Rudern am Tisch im Plan sein");
+  check(today.includes(noChair ? "Rucksack-Rudern" : "Rudern im Türrahmen"), "Rücken-Alternative fehlt");
   await shot("4-heute");
 
   step = `${name} Übungsdialog`;
@@ -74,6 +79,9 @@ async function run(name, viewport) {
 
   step = `${name} Training`;
   await p.goto(URL_ + "#training");
+  const pick = await p.textContent("#v-training");
+  if (noChair) check(!pick.includes("Stuhl") && pick.includes("Enge Liegestütze"), "Ohne Stuhl: Stuhl-Übungen im Plan");
+  else check(pick.includes("Stuhl-Dips"), "Mit Stuhl fehlen die Stuhl-Dips");
   await p.click('#v-training [data-start="B"]');
   await p.waitForSelector(".drill .anim");
   await shot("6-training");
@@ -117,7 +125,7 @@ async function run(name, viewport) {
 try {
   await run("mobil", { width: 390, height: 844 });
   await run("desktop", { width: 1366, height: 860 });
-  await run("breit", { width: 1920, height: 1000 });
+  await run("breit", { width: 1920, height: 1000 }, { noChair: true });
   check(errors.length === 0, "JavaScript-Fehler:\n" + errors.join("\n"));
   console.log("Smoke test bestanden.");
 } catch (e) {
