@@ -51,6 +51,20 @@ Die App läuft über GitHub Pages: **https://alex83-r0ck.github.io/pt-drill/**
 
 Updates kommen automatisch. Nach einem neuen Deploy erscheint unten „Neue Version verfügbar“, ein Tipp auf „Neu laden“ aktiviert sie.
 
+### Am Laptop und Desktop
+
+Ab etwa 1000 px Breite zeigt das Training rechts den kompletten Ablauf mit dem aktuellen Schritt. Die Übungsbibliothek wird zur Liste mit Detailansicht. Der Countdown läuft im Tab-Titel mit, du siehst die Pause also auch, wenn du in einem anderen Tab bist. Den Wochenplan kannst du drucken.
+
+| Taste | Wirkung |
+|---|---|
+| `1` bis `5` | Heute, Plan, Training, Fortschritt, Übungen (gesperrt während eines laufenden Trainings) |
+| `←` `→` | Im Plan: vorige oder nächste Woche |
+| `Leertaste` | Satz erledigt, Pause überspringen, Zeitübung starten oder pausieren |
+| `Enter` | Wie Leertaste, bei Zeitübungen: Fertig |
+| `↑` `↓` | Geschaffte Wiederholungen korrigieren (in der Pause: `+` gibt 15 s mehr) |
+| `P` | Zeitübung pausieren |
+| `Esc` | Training abbrechen, mit Rückfrage: zweimal drücken |
+
 ### Deine Daten
 
 Alle Daten bleiben **nur auf dem jeweiligen Gerät**, im Speicher des Browsers. Es gibt keinen Server und kein Konto, und nichts wird übertragen. Das heißt aber auch:
