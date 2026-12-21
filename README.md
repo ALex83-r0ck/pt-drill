@@ -1,6 +1,6 @@
 # PT Drill
 
-Heimtraining im Militärstil für Smartphone und Desktop, **ohne Geräte**: Stuhl, Tisch und Wand reichen, eine Klimmzugstange ist optional. Ein Profil (Alter, Gewicht, Größe, Gelenke) und ein Einstufungstest bestimmen den 12-Wochen-Plan. Ein geführter Timer begleitet dich Satz für Satz durch jedes Training. Diagramme, Rekorde, Abzeichen und Wochenserien halten dich dran.
+Heimtraining im Militärstil für Smartphone und Desktop, **ohne Geräte**: Wand und Türrahmen reichen. Stuhl, Tisch, Rucksack oder Klimmzugstange sind optional und werden im Profil angehakt. Ein Profil (Alter, Gewicht, Größe, Gelenke) und ein Einstufungstest bestimmen den 12-Wochen-Plan. Ein geführter Timer begleitet dich Satz für Satz durch jedes Training. Diagramme, Rekorde, Abzeichen und Wochenserien halten dich dran.
 
 > **Status:** Installierbare Web-App (PWA), funktioniert offline. Die Belastungskurve wird gerade im echten Training getestet.
 
@@ -11,7 +11,8 @@ Heimtraining im Militärstil für Smartphone und Desktop, **ohne Geräte**: Stuh
 - **Gelenk-Check:** Nach jedem Training fragst du dich: gut, spürbar oder Schmerz? Bei „spürbar“ werden die Beinübungen der nächsten Einheit 30 % leichter. Bei „Schmerz“ fallen sie weg, und die App rät zur ärztlichen Abklärung, falls das anhält.
 - **Aufwärmen:** Jede Einheit beginnt mit 2 Minuten lockerem Knieheben.
 - **Einstufungstest:** fünf Disziplinen, passend zum Profil. Daraus berechnen sich alle Wiederholungen im Plan.
-- **12-Wochen-Plan:** Kraft, Zirkel, Pyramide und Lauf im Wochenrhythmus, mit wachsender Last und Entlastungswochen.
+- **12-Wochen-Plan:** drei Krafteinheiten und eine Ausdauereinheit pro Woche, mit wachsender Last und Entlastungswochen. Übungen laufen im Wechsel (Drücken, Ziehen, Beine), schwere Übungen kommen zuerst, leichte zum Ausklang. Gesteigert wird über Wiederholungen, nicht über immer mehr Sätze.
+- **Ausstattung:** Ohne Tisch gibt es Rudern im Türrahmen oder mit Rucksack, ohne Stuhl Wand-Liegestütze und enge Liegestütze.
 - **Workout-Timer:** Übung und Zielzahl Satz für Satz, automatische Pausen mit Countdown-Piepen und deutscher Sprachansage. Die tatsächlich geschafften Wiederholungen trägst du mit +/− ein.
 - **Fortschritt als Diagramme:** Verlauf pro Testdisziplin mit Rekordpunkt, Minuten oder kcal pro Woche, Wiederholungen pro Einheit für jede deiner Übungen.
 - **Motivation:** Wochenserie (Wochen in Folge mit mindestens 3 Einheiten), 14 Abzeichen, persönliche Rekorde, geschätzte Kalorien, Spruch des Tages, nächstes Abzeichen auf der Startseite, Hinweis nach 3 Tagen Pause.
@@ -37,7 +38,18 @@ Neu getestet wird am Samstag der Wochen 4 und 8 sowie in Woche 12 (Abschlusstest
 
 | Mo | Di | Mi | Do | Fr | Sa | So |
 |---|---|---|---|---|---|---|
-| Kraft | Lauf | Zirkel | Ruhe | Kraft | Pyramide | Ruhe |
+| Kraft | Ausdauer | Zirkel | Ruhe | Pyramide | Ruhe (Test in Woche 4, 8, 12) | Ruhe |
+
+Zwischen zwei Krafttagen liegt immer mindestens ein Tag. Für Einsteiger empfiehlt das American College of Sports Medicine 2 bis 3 Krafttage pro Woche mit 1 bis 3 Sätzen pro Übung.
+
+| Einheit | Aufbau | Dauer |
+|---|---|---|
+| Kraft | 2 min Aufwärmen · 3 Runden Drücken → Ziehen → Beine · 2 Runden Rumpf → Trizeps · Unterarmstütz | 20 bis 30 min |
+| Zirkel | 2 min Aufwärmen · 3 Runden (ab Woche 5: 4) aus Kondition, Drücken, Beine, Rumpf, Kondition | 15 bis 30 min |
+| Pyramide | 2 min Aufwärmen · Drücken und Ziehen im Wechsel 1-2-3-…-5-…-1 · leichte Bein- und Rumpfübungen zum Ausklang | 10 bis 20 min |
+| Ausdauer | Lauf, bei Knieproblemen zügiges Gehen | 20 bis 40 min |
+
+Warum im Wechsel: Wenn man abwechselnd Gegenspieler trainiert (Drücken und Ziehen), bleibt die Leistung pro Satz gleich, die Einheit dauert aber deutlich kürzer. Und was am Ende einer Einheit kommt, leidet unter Ermüdung, deshalb stehen die schweren Übungen vorn.
 
 Die Satzlast als Anteil deines Testmaximums:
 

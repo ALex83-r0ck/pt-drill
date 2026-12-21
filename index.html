@@ -167,6 +167,7 @@ kbd{font:600 12px Barlow,sans-serif;border:1px solid var(--line);background:var(
 .fg .pr{stroke:var(--steel);stroke-width:3.5;stroke-linecap:round}
 .fg .fl{stroke:var(--line);stroke-width:2}
 .fg .sh2{fill:#00000055}
+.fg .bag{fill:var(--od);stroke:var(--steel);stroke-width:1.5}
 .seq{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 12px}
 .seq figure{margin:0;flex:1 1 0;max-width:220px;text-align:center}
 .seq svg{width:100%;height:auto;display:block;background:var(--bg2);border-radius:8px}
@@ -216,6 +217,7 @@ label.btn:focus-within{outline:2px solid var(--tan);outline-offset:2px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px #000a;max-width:calc(100% - 32px)}
 @media(min-width:900px){.toast{bottom:24px}}
 .toast[hidden]{display:none}
+.order li.blk,.mini li.blk{font:600 13px "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--tan);padding:10px 2px 2px;border:0;background:none;display:block}
 .warn{border-left:3px solid var(--tan);background:#c9ad7814;padding:10px 12px;border-radius:4px;margin:12px 0 0;color:var(--ink)}
 .quote{font-style:italic;color:var(--mute);margin:14px 0 0;font-size:15px}
 .nextb{display:flex;gap:14px;align-items:center}.nextb svg{width:36px;height:36px;flex:none;fill:none;stroke:var(--tan);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.nextb b{display:block;font:700 20px "Barlow Condensed",sans-serif}.nextb .lab{display:block}
@@ -333,7 +335,7 @@ function vbox(id){
 function poseSvg(id,P){
  const F=FIG[id],[x,y,w,h]=vbox(id);
  const fl=F.floor?`<ellipse class="sh2" cx="${(P.p[0]+P.f[0])/2}" cy="92" rx="${Math.max(14,Math.abs(P.f[0]-(P.w?.[1]>85?P.w[0]:P.p[0]))/2+8)}" ry="3"/><line class="fl" x1="${x}" y1="91.5" x2="${x+w}" y2="91.5"/>`:"";
- return `<svg class="fg" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${fl}${(F.props||[]).map(p=>p.svg).join("")}${bodySvg(P)}</svg>`;
+ return `<svg class="fg" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${fl}${(F.props||[]).map(p=>p.svg).join("")}${bodySvg(P)}${F.bag?`<rect class="bag" x="${P.w[0]-7}" y="${P.w[1]-1}" width="14" height="13" rx="3"/>`:""}</svg>`;
 }
 const anim=id=>{const F=FIG[id];return F?`<div class="anim n${F.poses.length}" role="img" aria-label="${EX[id].n}: ${F.poses.map(p=>p[0]).join(", dann ")}">${F.poses.map(([,P])=>poseSvg(id,P)).join("")}</div>`:""};
 const still=id=>{const F=FIG[id];return F?poseSvg(id,F.poses[F.poses.length-1][1]):""};
@@ -346,6 +348,10 @@ Object.assign(EX,{
  row:{n:"Rudern am Tisch",k:"Kraft · Rücken, Bizeps · stabiler Tisch",how:["Unter einen stabilen, schweren Tisch legen, Brust unter der Tischkante.","Kante schulterbreit greifen, Körper gestreckt, Fersen am Boden.","Brust zur Kante ziehen, Schulterblätter zusammen, kontrolliert ablassen."],easy:"Knie beugen, Füße näher an den Tisch",hard:"Füße auf einen Stuhl legen"},
  dip:{n:"Stuhl-Dips",k:"Kraft · Trizeps, Brust · stabiler Stuhl",how:["Stuhl an die Wand stellen, Hände hinter dir auf die Sitzkante.","Po vor der Kante, Beine nach vorn, Fersen am Boden.","Arme beugen, bis die Oberarme fast waagerecht sind, dann hochdrücken."],easy:"Knie stärker beugen, Füße näher",hard:"Beine gestreckt oder Füße erhöht"},
  ipush:{n:"Erhöhte Liegestütze",k:"Kraft · Brust, Trizeps · Stuhl oder Tisch",how:["Stuhl gegen die Wand stellen, Hände auf die Sitzkante.","Körper gerade von Kopf bis Ferse.","Brust zur Kante senken, kräftig hochdrücken."],easy:"Höher abstützen, z. B. an der Wand",hard:"Normale Liegestütze am Boden"},
+ doorrow:{n:"Rudern im Türrahmen",k:"Kraft · Rücken, Bizeps · Türrahmen",how:["Seitlich in eine offene Tür stellen, Füße nah am Rahmen. Mit einer Hand die Rahmenkante auf Brusthöhe fest greifen.","Erst mit wenig Rücklage testen, ob der Griff sicher hält. Dann mit gestrecktem Arm zurücklehnen, Körper gerade, Knie leicht gebeugt.","Brust zum Rahmen ziehen, Schulterblatt nach hinten, langsam zurück. Wiederholungen pro Seite."],easy:"Aufrechter stehen, weniger zurücklehnen",hard:"Füße näher an den Rahmen, weiter zurücklehnen, oben 2 Sekunden halten"},
+ packrow:{n:"Rucksack-Rudern",k:"Kraft · Rücken, Bizeps · Rucksack mit Büchern",how:["Rucksack mit Büchern oder Wasserflaschen füllen, an beiden Trägern greifen.","Knie leicht beugen, Oberkörper mit geradem Rücken nach vorn neigen.","Rucksack zum Bauch ziehen, Ellbogen nah am Körper, langsam ablassen."],easy:"Weniger Gewicht im Rucksack",hard:"Mehr Gewicht oder einarmig, die andere Hand auf dem Oberschenkel"},
+ wpush:{n:"Wand-Liegestütze",k:"Kraft · Brust, Trizeps · Wand",how:["Eine Armlänge vor der Wand stehen, Hände schulterbreit auf Brusthöhe.","Körper gerade von Kopf bis Ferse, Fersen dürfen sich heben.","Brust zur Wand senken, kräftig wegdrücken."],easy:"Näher an die Wand stellen",hard:"Weiter weg stellen oder an einer Fensterbank abstützen"},
+ cpush:{n:"Enge Liegestütze",k:"Kraft · Trizeps, Brust",how:["Liegestützposition, Hände eng unter der Brust.","Ellbogen nah am Körper nach hinten führen.","Brust zu den Händen senken, hochdrücken."],easy:"Hände etwas weiter auseinander",hard:"3 Sekunden absenken"},
  kpush:{n:"Knie-Liegestütze",k:"Kraft · Brust, Trizeps",how:["Auf den Knien, Hände schulterbreit unter den Schultern.","Linie von Knie bis Kopf, Bauch fest.","Brust bis knapp über den Boden, hochdrücken."],easy:"Erhöhte Liegestütze am Stuhl",hard:"Normale Liegestütze"},
  bridge:{n:"Glute Bridge",k:"Beine · Gesäß, Rücken · kniefreundlich",how:["Rückenlage, Füße hüftbreit nah am Po, Arme neben dem Körper.","Hüfte hochdrücken, bis Knie, Hüfte und Schultern eine Linie bilden.","Oben 1 Sekunde halten, langsam ablassen."],easy:"Kleinerer Bewegungsumfang",hard:"Einbeinig"},
  sup:{n:"Superman",k:"Rücken · Rückenstrecker, Schultern",how:["Bauchlage, Arme lang nach vorn gestreckt.","Arme, Brust und Beine gleichzeitig leicht anheben, Blick zum Boden.","2 Sekunden halten, ablegen."],easy:"Nur Arme oder nur Beine anheben",hard:"Oben Arme zum Körper ziehen wie beim Rudern"},
@@ -358,10 +364,16 @@ Object.assign(EX,{
  sburp:{n:"Step-back-Burpees",k:"Kondition · ohne Sprung",how:["In die Hocke, Hände auf den Boden.","Beine nacheinander zurücksetzen bis in den Liegestütz.","Nacheinander wieder vor, aufrichten, Arme hoch."],easy:"Hände auf einen Stuhl statt auf den Boden",hard:"Normale Burpees mit Sprung"}
 });
 const CHAIR_BACK={svg:`<line class="pr" x1="16" y1="60" x2="46" y2="60"/><line class="pr" x1="17" y1="60" x2="17" y2="28"/><line class="pr" x1="19" y1="60" x2="19" y2="91"/><line class="pr" x1="44" y1="60" x2="44" y2="91"/>`,box:[15,26,47,91]};
+const DOOR={svg:`<line class="pr" x1="101" y1="6" x2="101" y2="91"/><line class="pr" x1="101" y1="6" x2="118" y2="6"/>`,box:[99,4,118,91]};
+const WALL={svg:`<line class="pr" x1="105" y1="6" x2="105" y2="91"/>`,box:[103,4,107,91]};
 const CHAIR_FRONT={svg:`<line class="pr" x1="82" y1="64" x2="110" y2="64"/><line class="pr" x1="84" y1="64" x2="84" y2="91"/><line class="pr" x1="108" y1="64" x2="108" y2="91"/>`,box:[82,62,110,91]};
 const STANDF={front:1,h:[60,11],s:[60,23],e:[56,37],w:[55,51],e2:[64,37],w2:[65,51],p:[60,52],k:[58,71],f:[57,90],k2:[62,71],f2:[63,90]};
 Object.assign(FIG,{
  dip:{floor:1,props:[CHAIR_BACK],poses:[["gestützt",{h:[49,25],s:[47,36],e:[45,47],w:[44,59],p:[51,62],k:[71,60],f:[74,90]}],["abgesenkt",{h:[51,42],s:[49,53],e:[37,50],w:[44,59],p:[52,77],k:[71,71],f:[75,90]}]]},
+ doorrow:{floor:1,props:[DOOR],poses:[["zurückgelehnt",{h:[69,17],s:[73,28],e:[86,30],w:[99,32],p:[80,55],k:[86,72],f:[88,90]}],["Brust zum Rahmen",{h:[82,16],s:[84,27],e:[86,40],w:[99,32],p:[86,55],k:[89,72],f:[88,90]}]]},
+ packrow:{floor:1,bag:1,poses:[["Arme lang",{h:[82,32],s:[73,38],e:[73,51],w:[73,64],p:[52,56],k:[63,73],f:[58,90]}],["zum Bauch ziehen",{h:[82,32],s:[73,38],e:[62,34],w:[70,46],p:[52,56],k:[63,73],f:[58,90]}]]},
+ wpush:{floor:1,props:[WALL],poses:[["weg von der Wand",{h:[84,22],s:[79,32],e:[91,32],w:[103,32],p:[67,55],k:[61,73],f:[55,90]}],["zur Wand",{h:[95,21],s:[89,30],e:[93,42],w:[103,32],p:[71,54],k:[63,72],f:[55,90]}]]},
+ cpush:FIG.push,
  ipush:{floor:1,props:[CHAIR_FRONT],poses:[["oben",{h:[92,36],s:[82,42],e:[84,53],w:[86,63],p:[50,65],k:[32,77],f:[15,89]}],["unten",{h:[91,52],s:[80,57],e:[70,53],w:[86,63],p:[48,73],k:[31,81],f:[15,89]}]]},
  kpush:{floor:1,poses:[["oben",{h:[96,55],s:[85,62],e:[85,76],w:[85,90],p:[56,77],k:[40,89],f:[22,83]}],["unten",{h:[97,76],s:[85,81],e:[74,74],w:[85,90],p:[57,85],k:[40,89],f:[22,83]}]]},
  bridge:{floor:1,poses:[["liegen",{h:[102,83],s:[90,86],e:[78,89],w:[66,89],p:[57,87],k:[40,71],f:[30,89]}],["Hüfte hoch",{h:[102,83],s:[90,86],e:[78,89],w:[66,89],p:[58,72],k:[38,64],f:[30,89]}]]},
@@ -383,19 +395,24 @@ const bmi=()=>{const b=body();return b.weight&&b.height?b.weight/((b.height/100)
 const lowImpact=()=>hasJ("knie")||bmi()>=30||(body().age||0)>=55;
 const restMul=()=>{const a=body().age||0;return a>=60?1.5:a>=50?1.25:1};
 const hasBar=()=>!!body().bar;
+const hasTable=()=>!!body().table,hasChair=()=>body().chair!==false,hasPack=()=>!!body().pack;
+// Rücken ohne Stange: Tisch, sonst Rucksack (nicht bei Rückenproblemen, weil vorgebeugt), sonst Türrahmen
+const rowEx=()=>hasTable()?"row":hasPack()&&!hasJ("ruecken")?"packrow":"doorrow";
+// Leichtere Liegestütze: am Stuhl, sonst an der Wand (Knie) oder auf den Knien
+const easyPush=()=>hasChair()?"ipush":hasJ("knie")?"wpush":"kpush";
 /* Welche Übung für welche Aufgabe, je nach Gelenken und Ausstattung */
 function pick(role,b){
  switch(role){
-  case"push":return hasJ("schulter")||b.push<8?"ipush":"push";
-  case"pull":return hasJ("schulter")?"sup":hasBar()?(b.pull<3?"neg":"pull"):"row";
-  case"pullL":return hasJ("schulter")?"sup":hasBar()&&b.pull>=3?"pull":"row";
+  case"push":return hasJ("schulter")?(hasChair()?"ipush":"wpush"):b.push<8?easyPush():"push";
+  case"pull":return hasJ("schulter")?"sup":hasBar()?(b.pull<3?"neg":"pull"):rowEx();
+  case"pullL":return hasJ("schulter")?"sup":hasBar()&&b.pull>=3?"pull":rowEx();
   case"core":return hasJ("ruecken")?"bug":"sit";
   case"legs":return hasJ("knie")?"bridge":"squat";
   case"legs2":return hasJ("knie")?"slr":"lunge";
   case"legs3":return "sleg";
   case"cond":return hasJ("knie")?"box":hasJ("hand")?(lowImpact()?"march":"jj"):(lowImpact()?"sburp":"burp");
   case"cond2":return hasJ("knie")?"march":hasJ("hand")||hasJ("schulter")?(lowImpact()?"march":"jj"):"mc";
-  case"dip":return hasJ("schulter")||hasJ("hand")?"sup":"dip";
+  case"dip":return hasJ("schulter")||hasJ("hand")?"sup":hasChair()?"dip":"cpush";
   case"cardio":return"run";
  }
 }
@@ -404,9 +421,9 @@ const label=id=>id==="push"&&hasJ("hand")?"Liegestütze auf Fäusten":id==="run"
 /* ---------- Tests ---------- */
 let TESTS=[];
 function refreshTests(){
- const pushEx=hasJ("schulter")?"ipush":"push",pullEx=hasJ("schulter")?"sup":hasBar()?"pull":"row",sitEx=hasJ("ruecken")?"bug":"sit",condEx=hasJ("knie")||(hasJ("hand")&&lowImpact())?"march":hasJ("hand")?"jj":lowImpact()?"sburp":"burp";
+ const pushEx=hasJ("schulter")?(hasChair()?"ipush":"wpush"):"push",pullEx=hasJ("schulter")?"sup":hasBar()?"pull":rowEx(),sitEx=hasJ("ruecken")?"bug":"sit",condEx=hasJ("knie")||(hasJ("hand")&&lowImpact())?"march":hasJ("hand")?"jj":lowImpact()?"sburp":"burp";
  TESTS=[["push",`${label(pushEx)||EX[pushEx].n} am Stück`,"max. Wiederholungen",pushEx],
-  ["pull",pullEx==="sup"?"Superman in 1 Minute":`${EX[pullEx].n} am Stück`,pullEx==="pull"?"max. Wiederholungen, 0 ist okay":"Wiederholungen",pullEx],
+  ["pull",pullEx==="sup"?"Superman in 1 Minute":`${EX[pullEx].n} am Stück`,pullEx==="pull"?"max. Wiederholungen, 0 ist okay":pullEx==="doorrow"?"Wdh. mit dem schwächeren Arm":"Wiederholungen",pullEx],
   [ "sit",`${EX[sitEx].n} in 2 Minuten`,"Wiederholungen",sitEx],
   ["plank","Unterarmstütz halten","Sekunden","plank"],
   ["burp",`${EX[condEx].n} in ${condEx==="jj"||condEx==="march"?"1 Minute":"3 Minuten"}`,condEx==="march"?"Wdh., jedes Knie zählt":"Wiederholungen",condEx]];
@@ -415,9 +432,10 @@ function refreshTests(){
 /* ---------- Plan-Logik ---------- */
 const PCT=[.55,.6,.65,.5,.65,.7,.75,.55,.75,.8,.85,0];
 const DL=w=>w===4||w===8;
-const SLOTS=["A","L","B","R","A","C","R"]; // Mo..So
-const NAMES={A:"Kraft",B:"Zirkel",C:"Pyramide",L:"Lauf",R:"Ruhe",T:"Test"};
-const SHORT={A:"Kraft",B:"Zirkel",C:"Pyra.",L:"Lauf",R:"Ruhe",T:"Test"};
+// Mo..So: Krafttage mit mindestens einem Tag Abstand, dazwischen Ausdauer oder Ruhe
+const SLOTS=["A","L","B","R","C","R","R"];
+const NAMES={A:"Kraft",B:"Zirkel",C:"Pyramide",L:"Ausdauer",R:"Ruhe",T:"Test"};
+const SHORT={A:"Kraft",B:"Zirkel",C:"Pyra.",L:"Ausd.",R:"Ruhe",T:"Test"};
 const slotOf=(w,d)=>((w===4||w===8||w===12)&&d===5)?"T":SLOTS[d];
 const cl=(x,a,b)=>Math.max(a,Math.min(b,Math.round(x)));
 function reps(id,b,p,w,k){
@@ -428,6 +446,9 @@ function reps(id,b,p,w,k){
   case"pull":return cl(b.pull*p,1,25);
   case"neg":return cl(3+w/3,3,8);
   case"row":return hasBar()?cl(b.pull*1.5*p+4,5,30):cl(b.pull*p,3,30);
+  case"doorrow":case"packrow":return hasBar()?cl(b.pull*1.5*p+4,5,30):cl(b.pull*p,4,30);
+  case"wpush":return cl(b.push*p*1.5,8,40);
+  case"cpush":return cl(b.push*.5*p,3,30);
   case"sup":return cl(8+w,8,20);
   case"sit":return cl(b.sit*p*.6,8,60);
   case"bug":return cl(b.sit*p*.5,8,30);
@@ -449,31 +470,38 @@ function step(role,b,p,w,rest,set,k=.3,tFix){
  if(LEGS[role]&&hasJ("knie")){const pl=kneeLevel();if(pl>=6)return null;if(pl>=3){o.r=Math.max(5,Math.round(o.r*.7));o.set+=" · leichter"}}
  return o;
 }
+/* Aufbau einer Einheit:
+   - Übungen im Wechsel (Drücken, Ziehen, Beine), damit sich ein Muskel erholt, während der nächste arbeitet
+   - Schwere Grundübungen zuerst, leichte Übungen zum Ausklang
+   - Wenige Sätze (2 bis 4), gesteigert wird über Wiederholungen, nicht über immer mehr Sätze */
 function workout(type,w,b){
- const p=PCT[w-1]||.6,wk=((w-1)%4)+1,st=[];
- if(type!=="L")st.push({e:"march",t:120,rest:0,set:"Aufwärmen",lab:"Aufwärmen: Knieheben locker"});
+ const p=PCT[w-1]||.6,wk=((w-1)%4)+1,st=[],add=(o,blk)=>{if(o){o.blk=blk;st.push(o)}};
+ if(type!=="L")add({e:"march",t:120,rest:0,set:"Aufwärmen",lab:"Aufwärmen: Knieheben locker"},"Aufwärmen");
  if(type==="A"){
-  const sets=DL(w)?3:5;
-  for(let s=1;s<=sets;s++){st.push(step("push",b,p,w,90,`Satz ${s}/${sets}`));st.push(step("pull",b,p,w,90,`Satz ${s}/${sets}`))}
-  for(let s=1;s<=3;s++)st.push(step("core",b,p,w,60,`Satz ${s}/3`));
-  st.push({e:"plank",t:cl(b.plank*p*1.1,20,240),rest:0,set:"Abschluss"});
+  const n=DL(w)?2:3,blk=`Block 1 · ${n} Runden im Wechsel`;
+  for(let r=1;r<=n;r++){const s=`Runde ${r}/${n}`;add(step("push",b,p,w,45,s),blk);add(step("pull",b,p,w,45,s),blk);add(step("legs",b,p,w,90,s),blk)}
+  const m=DL(w)?1:2,blk2=`Block 2 · ${m} ${m>1?"Runden":"Runde"} im Wechsel`;
+  for(let r=1;r<=m;r++){const s=`Rumpf ${r}/${m}`;add(step("core",b,p,w,45,s),blk2);add(step("dip",b,p,w,75,s),blk2)}
+  add({e:"plank",t:cl(b.plank*p*1.1,20,240),rest:0,set:"Abschluss"},"Abschluss");
  }
  if(type==="B"){
-  const rounds=DL(w)?3:Math.min(3+Math.ceil(w/3),6),k=.25+.05*wk;
+  const rounds=DL(w)?2:w<5?3:4,k=.25+.05*wk,blk=`Zirkel · ${rounds} Runden`;
   for(let r=1;r<=rounds;r++){const s=`Runde ${r}/${rounds}`;
-   st.push(step("cond",b,p,w,15,s,k));st.push(step("push",b,k,w,15,s));st.push(step("legs",b,p,w,15,s));
-   const c=step("core",b,p,w,15,s);c.r=Math.round(c.r*.8);st.push(c);
-   st.push(step("cond2",b,p,w,r<rounds?75:0,s,k));}
+   add(step("cond",b,p,w,15,s,k),blk);add(step("push",b,k,w,15,s),blk);add(step("legs",b,p,w,15,s),blk);
+   const c=step("core",b,p,w,15,s);c.r=Math.round(c.r*.8);add(c,blk);
+   add(step("cond2",b,p,w,r<rounds?75:0,s,k),blk);}
  }
  if(type==="C"){
-  const top=cl(Math.max(b.push*p/5,3),3,10),seq=[...Array(top).keys()].map(i=>i+1).concat([...Array(top-1).keys()].map(i=>top-1-i));
+  const top=cl(b.push*p/5,3,DL(w)?3:5),seq=[...Array(top).keys()].map(i=>i+1).concat([...Array(top-1).keys()].map(i=>top-1-i)),blk=`Pyramide ${seq.join("-")} im Wechsel`;
   seq.forEach((n,i)=>{const s=`Stufe ${i+1}/${seq.length}`;
-   const a=step("push",b,p,w,0,s);a.r=n*2;st.push(a);
-   const c=step("pullL",b,p,w,20+n*5,s);c.r=c.e==="pull"?Math.max(1,Math.round(n*Math.max(b.pull,1)/top/2)):n*2;st.push(c);});
-  st.push(step("legs2",b,p,w,60,"Beine"));if(hasJ("knie"))st.push(step("legs3",b,p,w,45,"Beine"));st.push(step("dip",b,p,w,0,"Abschluss"));
+   const a=step("push",b,p,w,0,s);if(a.r)a.r=n*2;add(a,blk);
+   const c=step("pullL",b,p,w,20+n*5,s);c.r=c.e==="pull"?Math.max(1,Math.round(n*Math.max(b.pull,1)/top/2)):n*2;add(c,blk);});
+  const blk2="Ausklang · leichte Übungen";
+  add(step("legs2",b,p,w,45,"Ausklang"),blk2);if(hasJ("knie"))add(step("legs3",b,p,w,45,"Ausklang"),blk2);
+  const c=step("core",b,p,w,0,"Ausklang");if(c?.r)c.r=Math.round(c.r*.6);add(c,blk2);
  }
- if(type==="L"){const o=step("cardio",b,p,w,0,"Ausdauer",.3,(DL(w)?20:20+Math.min(w,11)*2)*60);st.push(o)}
- return st.filter(Boolean);
+ if(type==="L"){const o=step("cardio",b,p,w,0,"Ausdauer",.3,(DL(w)?20:20+Math.min(w,11)*2)*60);add(o,"Ausdauer")}
+ return st;
 }
 /* Anpassungen, die der Plan aus dem Profil ableitet (für die Profilseite) */
 function adaptations(){
@@ -486,7 +514,8 @@ function adaptations(){
  if((B.age||0)>=55&&!hasJ("knie")&&bmi()<30)o.push("Alter: sprungfreie Varianten.");
  if(restMul()>1)o.push(`Alter: Pausen ${Math.round((restMul()-1)*100)} % länger.`);
  o.push("Jede Einheit beginnt mit 2 Minuten lockerem Aufwärmen.");
- o.push(hasBar()?"Klimmzugstange vorhanden: Klimmzüge oder negative Klimmzüge im Plan.":"Ohne Klimmzugstange: Rücken mit Rudern am Tisch.");
+ o.push(hasBar()?"Klimmzugstange vorhanden: Klimmzüge oder negative Klimmzüge im Plan.":`Rücken: ${EX[rowEx()].n}${rowEx()==="doorrow"?", weil weder Tisch noch Rucksack angehakt sind":rowEx()==="packrow"?", weil kein passender Tisch da ist":""}.`);
+ if(!hasChair())o.push(`Ohne Stuhl: ${EX[easyPush()].n} statt erhöhter Liegestütze, enge Liegestütze statt Stuhl-Dips.`);
  return o;
 }
 
@@ -516,13 +545,14 @@ function totals(){const r={};S.sessions.forEach(s=>{for(const k in s.reps||{})r[
 function fullWeeks(){let n=0;for(let w=1;w<=12;w++)if(doneIn(w)>=planned(w))n++;return n}
 function prCount(){let n=0;const T=[...S.tests].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id.localeCompare(b.id));const best={};
  T.forEach((t,i)=>{TESTS.forEach(([k])=>{const v=Number(t[k])||0;if(i>0&&v>(best[k]||0))n++;best[k]=Math.max(best[k]||0,v)})});return n}
+const pushTot=x=>["push","ipush","kpush","wpush","cpush"].reduce((a,k)=>a+(x.tot[k]||0),0);
 const BADGES=[
  ["first","Erster Einsatz","Erste Einheit absolviert",x=>x.n>=1],
  ["s10","Zehn Einheiten","10 Einheiten absolviert",x=>x.n>=10],
  ["s25","Durchhalter","25 Einheiten absolviert",x=>x.n>=25],
  ["s50","Veteran","50 Einheiten absolviert",x=>x.n>=50],
- ["p100","100 Liegestütze","Insgesamt 100 Liegestütze",x=>(x.tot.push||0)+(x.tot.ipush||0)+(x.tot.kpush||0)>=100],
- ["p1000","1000 Liegestütze","Insgesamt 1000 Liegestütze",x=>(x.tot.push||0)+(x.tot.ipush||0)+(x.tot.kpush||0)>=1000],
+ ["p100","100 Liegestütze","Insgesamt 100 Liegestütze",x=>pushTot(x)>=100],
+ ["p1000","1000 Liegestütze","Insgesamt 1000 Liegestütze",x=>pushTot(x)>=1000],
  ["week","Woche komplett","Alle Einheiten einer Planwoche geschafft",x=>x.fw>=1],
  ["str4","Vier Wochen am Stück","4 Wochen in Folge mit mindestens 3 Einheiten",x=>x.str>=4],
  ["pr","Neuer Rekord","Einen Testwert verbessert",x=>x.pr>=1],
@@ -541,11 +571,14 @@ function earned(){const x={n:S.sessions.length,tot:totals(),fw:fullWeeks(),str:s
 const fv=s=>s.r?`${s.r}`:(s.t>=120?`${Math.round(s.t/60)} min`:`${s.t} s`);
 function groups(st){
  const m=new Map();
- st.forEach(s=>{const k=s.lab||EX[s.e].n,o=m.get(k)||{e:s.e,v:[]};o.v.push(s);m.set(k,o)});
- return [...m].map(([k,o])=>{const vals=o.v.map(fv),same=vals.every(v=>v===vals[0]),unit=o.v[0].r?" Wdh.":"";
-  const txt=o.v.length===1?vals[0]+unit:same?`${o.v.length} × ${vals[0]}${unit}`:`${o.v.length} Sätze · ${Math.min(...o.v.map(x=>x.r||x.t))}–${Math.max(...o.v.map(x=>x.r||x.t))}${unit}`;
-  return {k,e:o.e,txt}});
+ st.forEach(s=>{const n=s.lab||EX[s.e].n,key=(s.blk||"")+"|"+n,o=m.get(key)||{k:n,e:s.e,blk:s.blk||"",v:[]};o.v.push(s);m.set(key,o)});
+ return [...m.values()].map(o=>{const vals=o.v.map(fv),same=vals.every(v=>v===vals[0]),unit=o.v[0].r?" Wdh.":"";
+  const lo=Math.min(...o.v.map(x=>x.r||x.t)),hi=Math.max(...o.v.map(x=>x.r||x.t));
+  const txt=o.v.length===1?vals[0]+unit:o.blk?(same?`je ${vals[0]}${unit}`:`${lo}–${hi}${unit}`):same?`${o.v.length} × ${vals[0]}${unit}`:`${o.v.length} Sätze · ${lo}–${hi}${unit}`;
+  return {k:o.k,e:o.e,txt,blk:o.blk}});
 }
+// Überschrift einfügen, wenn ein neuer Block beginnt
+const withBlk=(gs,li)=>gs.map((g,i)=>(g.blk&&g.blk!==gs[i-1]?.blk&&g.blk!=="Aufwärmen"&&g.blk!=="Abschluss"&&g.blk!=="Ausdauer"?`<li class="blk">${esc(g.blk)}</li>`:"")+li(g)).join("");
 const estMin=st=>Math.round(st.reduce((a,s)=>a+(s.r?s.r*3:s.t)+s.rest+15,0)/60);
 
 /* ---------- Datum ---------- */
@@ -587,7 +620,7 @@ const $=id=>document.getElementById(id);
 const ring=(f,size=84,sw=7,col="var(--tan)")=>{const r=(size-sw)/2,c=2*Math.PI*r;return `<svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="${sw}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.max(0,Math.min(1,f)))}"/></svg>`};
 const planned=w=>DN.filter((_,d)=>!"RT".includes(slotOf(w,d))).length;
 const doneIn=w=>new Set(S.sessions.filter(x=>x.week===w).map(x=>x.day)).size;
-const order=st=>`<ul class="order">${groups(st).map(g=>`<li><button data-ex="${g.e}" aria-label="${esc(g.k)}, ${g.txt}, Ausführung ansehen"><span class="thumb">${still(g.e)}</span><span class="n">${esc(g.k)}</span><span class="v">${g.txt}</span></button></li>`).join("")}</ul>`;
+const order=st=>`<ul class="order">${withBlk(groups(st),g=>`<li><button data-ex="${g.e}" aria-label="${esc(g.k)}, ${g.txt}, Ausführung ansehen"><span class="thumb">${still(g.e)}</span><span class="n">${esc(g.k)}</span><span class="v">${g.txt}</span></button></li>`)}</ul>`;
 
 function vHeute(){
  const P12=(cur)=>`<div class="prog12">${PCT.map((p,i)=>{const k=i+1,pl=planned(k),x=doneIn(k);return cur?`<button class="${k===cur?"cur":""} ${DL(k)?"dl":""}" data-pw="${k}" style="--f:${Math.min(100,x/pl*100)}%" aria-label="Woche ${k}: ${x} von ${pl} Einheiten"><span>W${k}</span><i></i><span>${x}/${pl}</span></button>`:`<button class="${DL(k)?"dl":""}" tabindex="-1" style="--f:${i<11?p*100:100}%" aria-label="Woche ${k}: ${i<11?Math.round(p*100)+" Prozent":"Test"}"><span>W${k}</span><i></i><span>${i<11?Math.round(p*100):"T"}</span></button>`}).join("")}</div>`;
@@ -596,10 +629,10 @@ function vHeute(){
   ${hb?`<p>Fünf Übungen auf Maximum, mit 3 bis 5 Minuten Pause dazwischen. Daraus berechnet die App deinen 12-Wochen-Plan. Dauer: etwa 20 Minuten. Tippe auf eine Übung, um die Ausführung zu sehen.</p>
   <ul class="order">${TESTS.map(([k,n,u,e])=>`<li><button data-ex="${e}"><span class="thumb">${still(e)}</span><span class="n">${esc(n)}</span><span class="v small" style="font-size:14px">${u}</span></button></li>`).join("")}</ul>
   <button class="hot big" data-go="test">Einstufungstest starten</button>`
-  :`<p>Alter, Gewicht, Größe und Gelenke, die geschont werden sollen. Daraus wählt die App Übungen, die zu dir passen, alle ohne Geräte. Stuhl und Tisch reichen.</p>
+  :`<p>Alter, Gewicht, Größe und Gelenke, die geschont werden sollen. Daraus wählt die App Übungen, die zu dir passen, alle ohne Geräte. Wand und Türrahmen reichen, Stuhl, Tisch oder Rucksack sind ein Plus.</p>
   <ul class="order">${["push","squat","sit","burp"].map(e=>`<li><button data-ex="${e}"><span class="thumb">${still(e)}</span><span class="n">${EX[e].n}</span><span class="v small" style="font-size:14px">${EX[e].k.split(" · ")[0]}</span></button></li>`).join("")}</ul>
   <button class="hot big" data-go="profil">Profil anlegen</button><p class="note" style="text-align:center">Dauert eine Minute. Die Daten bleiben auf diesem Gerät.</p>`}</div>
-  <div class="stack"><div class="card"><h3>So läuft das Programm</h3><p class="mute">12 Wochen, pro Woche 4 Einheiten plus ein Lauf oder Marsch. Die Wiederholungen steigen jede Woche. Wochen 4 und 8 sind leichter und enden mit einem neuen Test, Woche 12 mit dem Abschlusstest.</p>${P12(0)}<p class="note">Balken: Anteil deines Maximums pro Satz.</p></div>
+  <div class="stack"><div class="card"><h3>So läuft das Programm</h3><p class="mute">12 Wochen, pro Woche drei Krafteinheiten (Kraft, Zirkel, Pyramide) mit mindestens einem Tag Pause dazwischen, dazu eine Ausdauereinheit. Jede Einheit etwa 20 bis 30 Minuten, Übungen im Wechsel. Die Wiederholungen steigen jede Woche. Wochen 4 und 8 sind leichter und enden mit einem neuen Test, Woche 12 mit dem Abschlusstest.</p>${P12(0)}<p class="note">Balken: Anteil deines Maximums pro Satz.</p></div>
   <div class="card"><h3>Was dich erwartet</h3><ul class="mini" style="margin-top:8px"><li><span>Plan passt sich an Gelenke, Gewicht und Alter an</span></li><li><span>Geführter Timer mit animierten Übungen und Sprachansage</span></li><li><span>Diagramme, Rekorde, Abzeichen und Wochenserien</span></li><li><span>Funktioniert offline, ohne Konto</span></li></ul></div></div></div>`}
  const w=curWeek(),d=dayIdx(new Date()),t=slotOf(w,d),b=base();
  const st=t==="R"||t==="T"?[]:workout(t,w,b),done=doneKey(w,d),mon=monday(new Date()),pl=planned(w),dn=doneIn(w);
@@ -632,8 +665,8 @@ function vPlan(){
  $("v-plan").innerHTML=`<div class="h1"><div><span class="lab">Ab ${fmt(ymd(ws))} · ${w===12?"Abschlusswoche":Math.round(PCT[w-1]*100)+" % deines Maximums"}${DL(w)?" · Entlastung":""}</span><h2>WOCHE ${w}</h2></div>
  <div class="row"><button class="ghost" data-wk="-1" aria-label="Vorige Woche">‹</button><select id="wsel" aria-label="Woche wählen" style="width:auto">${PCT.map((_,i)=>`<option value="${i+1}" ${i+1===w?"selected":""}>Woche ${i+1}${i+1===cw?" (aktuell)":""}</option>`).join("")}</select><button class="ghost" data-wk="1" aria-label="Nächste Woche">›</button></div></div>
  <div class="plan">${DN.map((n,i)=>{const t=slotOf(w,i),st=t==="R"||t==="T"?[]:workout(t,w,b),dd=new Date(ws);dd.setDate(ws.getDate()+i);const isT=w===cw&&i===td,dk=doneKey(w,i);
- return `<details class="pd ${isT?"today":""} ${t==="R"?"rest":""}" ${isT&&t!=="R"?"open":""}><summary><span class="dt">${n}<b>${pad(dd.getDate())}</b></span><span><span class="ty">${NAMES[t]}</span><br><span class="note">${t==="R"?"Erholung":t==="T"?"Neuer Test, alle fünf Übungen":`≈ ${estMin(st)} min · ${groups(st).map(g=>g.k).join(", ")}`}</span></span>${dk?'<span class="chip ok">✓</span>':isT?'<span class="chip red">Heute</span>':""}</summary>
- <div class="body">${t==="R"?'<p class="note">Ruhe oder lockeres Dehnen.</p>':t==="T"?'<button class="ghost" data-go="test">Test öffnen</button>':`<ul class="mini">${groups(st).map(g=>`<li><span>${esc(g.k)}</span><b>${g.txt}</b></li>`).join("")}</ul><button class="${isT?"hot":""}" data-start="${t}" data-w="${w}" data-d="${i}">Starten</button>`}</div></details>`}).join("")}</div>
+ return `<details class="pd ${isT?"today":""} ${t==="R"?"rest":""}" ${isT&&t!=="R"?"open":""}><summary><span class="dt">${n}<b>${pad(dd.getDate())}</b></span><span><span class="ty">${NAMES[t]}</span><br><span class="note">${t==="R"?"Erholung":t==="T"?"Neuer Test, alle fünf Übungen":`≈ ${estMin(st)} min · ${groups(st).filter(g=>g.blk!=="Aufwärmen").map(g=>g.k).join(", ")}`}</span></span>${dk?'<span class="chip ok">✓</span>':isT?'<span class="chip red">Heute</span>':""}</summary>
+ <div class="body">${t==="R"?'<p class="note">Ruhe oder lockeres Dehnen.</p>':t==="T"?'<button class="ghost" data-go="test">Test öffnen</button>':`<ul class="mini">${withBlk(groups(st),g=>`<li><span>${esc(g.k)}</span><b>${g.txt}</b></li>`)}</ul><button class="${isT?"hot":""}" data-start="${t}" data-w="${w}" data-d="${i}">Starten</button>`}</div></details>`}).join("")}</div>
  <div class="row" style="margin-top:16px"><span class="note">Plan gestartet am ${fmt(S.profile.start)}</span><button class="ghost" id="restart">Plan neu ab dieser Woche</button><button class="ghost" id="print">Woche drucken</button></div>`;
 }
 
@@ -683,7 +716,7 @@ async function finish(){
 function vTraining(){
  const a=ui.active,el=$("v-training");
  if(!a){const w=curWeek();el.innerHTML=`<div class="h1"><div><span class="lab">Woche ${w} · Wiederholungen aus deinem letzten Test</span><h2>TRAINING</h2></div></div>
- <div class="pick">${["A","B","C","L"].map(t=>{const st=workout(t,w,base());return `<div class="card"><div class="row sp"><h3>${NAMES[t]}</h3><span class="chip">≈ ${estMin(st)} min</span></div><ul class="mini">${groups(st).map(g=>`<li><span>${esc(g.k)}</span><b>${g.txt}</b></li>`).join("")}</ul><button data-start="${t}">Starten</button></div>`}).join("")}</div>${S.profile?.base?"":'<p class="note">Ohne Test nutzt die App Einsteiger-Werte.</p>'}`;title();return}
+ <div class="pick">${["A","B","C","L"].map(t=>{const st=workout(t,w,base());return `<div class="card"><div class="row sp"><h3>${NAMES[t]}</h3><span class="chip">≈ ${estMin(st)} min</span></div><ul class="mini">${withBlk(groups(st),g=>`<li><span>${esc(g.k)}</span><b>${g.txt}</b></li>`)}</ul><button data-start="${t}">Starten</button></div>`}).join("")}</div>${S.profile?.base?"":'<p class="note">Ohne Test nutzt die App Einsteiger-Werte.</p>'}`;title();return}
  if(a.finished){const f=a.finished;el.innerHTML=`<div class="drill"><span class="lab">Einheit abgeschlossen</span><div class="st" style="font-size:clamp(40px,8vw,64px)">${NAMES[f.type].toUpperCase()}</div>
  <div class="tiles" style="max-width:640px;margin:0 auto;width:100%"><div class="tile"><b>${f.min}</b><span>Minuten</span></div><div class="tile"><b>${f.kcal??0}</b><span>kcal (geschätzt)</span></div>${Object.entries(f.reps).map(([k,v])=>`<div class="tile"><b>${TIMED[k]?(v>=120?Math.round(v/60):v):v}</b><span>${EX[k].n}${TIMED[k]?(v>=120?" · min":" · s"):""}</span></div>`).join("")}</div>
  ${(a.nb||[]).length?`<div class="badges" style="max-width:640px;margin:0 auto;width:100%">${BADGES.filter(b=>a.nb.includes(b[0])).map(([,n,d])=>`<div class="badge on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-5 8 5M4 14l8-5 8 5M4 20l8-5 8 5"/></svg><b>${n}</b><span>${d}</span><small>neu freigeschaltet</small></div>`).join("")}</div>`:""}
@@ -775,8 +808,11 @@ function vProfil(){
   <div><label class="lab" for="p-height">Größe</label><input id="p-height" name="height" type="number" inputmode="numeric" min="120" max="230" value="${B.height??""}" placeholder="cm"></div>
  </div>
  <fieldset><legend class="lab">Gelenke, die geschont werden sollen</legend><div class="cks">${JOINTS.map(([k,n])=>`<label class="ck"><input type="checkbox" id="p-j-${k}" name="j" value="${k}" ${hasJ(k)?"checked":""}>${n}</label>`).join("")}</div></fieldset>
- <fieldset><legend class="lab">Ausstattung</legend><p class="note" style="margin:0 0 8px">Stuhl, Tisch und Wand setzt die App voraus. Alles andere geht ohne Geräte.</p>
- <label class="ck"><input type="checkbox" id="p-bar" name="bar" ${B.bar?"checked":""}>Ich habe eine Klimmzugstange</label></fieldset>
+ <fieldset><legend class="lab">Ausstattung</legend><p class="note" style="margin:0 0 8px">Wand und Türrahmen hat jeder. Hake an, was du zusätzlich hast, die App tauscht die Übungen entsprechend.</p>
+ <div style="display:grid;gap:8px"><label class="ck"><input type="checkbox" id="p-chair" name="chair" ${B.chair!==false?"checked":""}>Stabiler Stuhl (für Dips und erhöhte Liegestütze)</label>
+ <label class="ck"><input type="checkbox" id="p-table" name="table" ${B.table?"checked":""}>Stabiler, schwerer Tisch, unter den ich mich legen kann</label>
+ <label class="ck"><input type="checkbox" id="p-pack" name="pack" ${B.pack?"checked":""}>Rucksack, den ich mit Büchern füllen kann</label>
+ <label class="ck"><input type="checkbox" id="p-bar" name="bar" ${B.bar?"checked":""}>Klimmzugstange</label></div></fieldset>
  <button class="hot big" type="submit">Speichern und Plan anpassen</button>
  <p class="note" style="margin:0">Bei akuten Schmerzen, frischen Verletzungen oder Vorerkrankungen vor dem Training ärztlich abklären lassen. Die App ersetzt keine Physiotherapie.</p></form>
  <div class="stack"><div class="card"><h3>So passt sich dein Plan an</h3><ul class="mini" style="margin-top:8px">${adaptations().map(a=>`<li><span>${a}</span></li>`).join("")}</ul>
@@ -790,7 +826,7 @@ function vProfil(){
  <p class="note">Die Datei öffnen, der Kalender fragt dann, ob er die Termine übernehmen soll. Nach einem Neustart des Plans die Datei neu laden, gleiche Termine werden aktualisiert statt verdoppelt.</p>`:'<p class="note">Geht, sobald dein Plan steht, also nach dem Einstufungstest.</p>'}</div></div></div>`;
 }
 document.addEventListener("submit",e=>{if(e.target.id!=="pform")return;e.preventDefault();const f=e.target;
- const bd=cleanBody({age:f.age.value,weight:f.weight.value,height:f.height.value,joints:[...f.querySelectorAll("input[name=j]:checked")].map(x=>x.value),bar:f.bar.checked});
+ const bd=cleanBody({age:f.age.value,weight:f.weight.value,height:f.height.value,joints:[...f.querySelectorAll("input[name=j]:checked")].map(x=>x.value),bar:f.bar.checked,chair:f.chair.checked,table:f.table.checked,pack:f.pack.checked});
  S.profile={...(S.profile||{}),kind:"profile",body:bd};refreshTests();saveLocal();
  notify(S.profile.base?"Profil gespeichert. Der Plan ist angepasst.":"Profil gespeichert. Jetzt der Einstufungstest.");
  go("heute");put("profile",S.profile);
@@ -970,7 +1006,7 @@ const isDate=x=>typeof x==="string"&&/^\d{4}-\d\d-\d\d$/.test(x);
 const num=(x,max=99999)=>Math.max(0,Math.min(max,Math.round(Number(x)||0)));
 function cleanTest(t){if(!/^t\d+$/.test(t?.id)||!isDate(t.date))return null;const o={id:t.id,kind:"test",date:t.date};TESTS.forEach(([k])=>o[k]=num(t[k],999));return o}
 function cleanSession(x){if(!/^s\d+$/.test(x?.id)||!isDate(x.date)||!NAMES[x.type])return null;const reps={};for(const k in (x.reps||{}))if(EX[k])reps[k]=num(x.reps[k]);return{id:x.id,kind:"session",date:x.date,type:x.type,week:Math.max(1,Math.min(12,num(x.week))),day:Math.min(6,num(x.day)),min:num(x.min,1440),reps,...(x.kcal!=null?{kcal:num(x.kcal,5000)}:{}),...(x.pain!=null?{pain:Math.min(10,num(x.pain))}:{})}}
-function cleanBody(b){if(!b||typeof b!=="object")return undefined;const o={joints:(Array.isArray(b.joints)?b.joints:[]).filter(j=>JOINTS.some(x=>x[0]===j)),bar:!!b.bar};
+function cleanBody(b){if(!b||typeof b!=="object")return undefined;const o={joints:(Array.isArray(b.joints)?b.joints:[]).filter(j=>JOINTS.some(x=>x[0]===j)),bar:!!b.bar,chair:b.chair!==false,table:!!b.table,pack:!!b.pack};
  if(b.age)o.age=Math.min(100,Math.max(10,num(b.age)));if(b.weight)o.weight=Math.min(250,Math.max(30,num(b.weight)));if(b.height)o.height=Math.min(230,Math.max(120,num(b.height)));return o}
 function cleanProfile(p){if(!p)return null;const o={kind:"profile"},bd=cleanBody(p.body);if(bd)o.body=bd;
  if(isDate(p.start)&&isDate(p.updated)&&p.base){o.start=p.start;o.updated=p.updated;o.base={};TESTS.forEach(([k])=>o.base[k]=num(p.base[k],999))}
