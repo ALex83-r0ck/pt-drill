@@ -17,7 +17,8 @@ Heimtraining im Militärstil für Smartphone und Desktop, **ohne Geräte**: Wand
 - **Fortschritt als Diagramme:** Verlauf pro Testdisziplin mit Rekordpunkt, Minuten oder kcal pro Woche, Wiederholungen pro Einheit für jede deiner Übungen.
 - **Motivation:** Wochenserie (Wochen in Folge mit mindestens 3 Einheiten), 14 Abzeichen, persönliche Rekorde, geschätzte Kalorien, Spruch des Tages, nächstes Abzeichen auf der Startseite, Hinweis nach 3 Tagen Pause.
 - **Erinnerung:** Die Trainingstage als Kalenderdatei (.ics) mit Erinnerung 15 Minuten vorher. Der Kalender des Handys erinnert dich zuverlässig, auch wenn die App geschlossen ist. Echte Push-Nachrichten kann eine Web-App ohne Server nicht verlässlich schicken, deshalb dieser Weg.
-- **Übungsbibliothek:** über 20 Übungen mit animierten Figuren, Ausführung, je einer leichteren und einer schwereren Variante. Die Figuren erscheinen auch im Timer.
+- **Übungsbibliothek:** über 25 Übungen mit animierten Figuren, Ausführung, je einer leichteren und einer schwereren Variante. Die Figuren erscheinen auch im Timer.
+- **Flüssige Animationen:** Die Figuren gleiten über Gelenkwinkel von Pose zu Pose, die Knochen behalten also ihre Länge. Hände und Füße, die am Boden, an der Stange oder am Stuhl liegen, bleiben dort (inverse Kinematik). Kraftübungen laufen im Übungstempo: langsam in die schwere Position, zügig zurück. Bei „Bewegung reduzieren“ im System zeigt die App Standbilder.
 - **Offline und installierbar:** Als App auf den Homescreen legen, ohne App Store. Funktioniert ohne Netz.
 - **Backup:** Daten als JSON-Datei herunterladen und wieder laden, auch auf einem anderen Gerät.
 - **Automatische Skalierung:** Bei weniger als 8 Liegestützen gibt es erhöhte Liegestütze am Stuhl. Mit Klimmzugstange und weniger als 3 Klimmzügen gibt es negative Klimmzüge.

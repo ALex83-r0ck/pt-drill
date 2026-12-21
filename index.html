@@ -337,7 +337,72 @@ function poseSvg(id,P){
  const fl=F.floor?`<ellipse class="sh2" cx="${(P.p[0]+P.f[0])/2}" cy="92" rx="${Math.max(14,Math.abs(P.f[0]-(P.w?.[1]>85?P.w[0]:P.p[0]))/2+8)}" ry="3"/><line class="fl" x1="${x}" y1="91.5" x2="${x+w}" y2="91.5"/>`:"";
  return `<svg class="fg" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${fl}${(F.props||[]).map(p=>p.svg).join("")}${bodySvg(P)}${F.bag?`<rect class="bag" x="${P.w[0]-7}" y="${P.w[1]-1}" width="14" height="13" rx="3"/>`:""}</svg>`;
 }
-const anim=id=>{const F=FIG[id];return F?`<div class="anim n${F.poses.length}" role="img" aria-label="${EX[id].n}: ${F.poses.map(p=>p[0]).join(", dann ")}">${F.poses.map(([,P])=>poseSvg(id,P)).join("")}</div>`:""};
+/* Flüssige Animation: ein einziges SVG, dessen Gelenke per SMIL zwischen den Posen gleiten.
+   Kraft: kurz halten, langsam in die schwere Position, kurz halten, zügig zurück. Kondition: schnell und gleichmäßig. */
+const FAST={march:1,jj:1,box:1,mc:1,run:1};
+const FILL=P=>({...P,e2:P.e2||P.e,w2:P.w2||P.w,k2:P.k2||P.k,f2:P.f2||P.f});
+const NECK=P=>[P.s[0]+(P.h[0]-P.s[0])*.55,P.s[1]+(P.h[1]-P.s[1])*.55];
+const reduceMotion=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+function timing(id,n){
+ if(FAST[id])return n===2?{dur:1.1,seq:[0,1,0],kt:[0,.5,1]}:{dur:1.5,seq:[...Array(n).keys(),0],kt:[...Array(n+1).keys()].map(i=>+(i/n).toFixed(3))};
+ if(n===2)return {dur:3.4,seq:[0,0,1,1,0],kt:[0,.1,.57,.68,1]};
+ const seq=[],kt=[],step=1/n;for(let i=0;i<n;i++){seq.push(i,i);kt.push(+(i*step).toFixed(3),+(i*step+step*.25).toFixed(3))}seq.push(0);kt.push(1);
+ return {dur:n*1.4,seq,kt};
+}
+/* Zwischenposen über Gelenkwinkel statt über Punkte: Knochen behalten ihre Länge.
+   Wurzel ist das Gelenk, das sich über alle Posen am wenigsten bewegt (Hände beim Liegestütz, Füße bei der Kniebeuge). */
+const BONES=[["s","h"],["s","e"],["e","w"],["s","e2"],["e2","w2"],["s","p"],["p","k"],["k","f"],["p","k2"],["k2","f2"]];
+const JOINTS2=["f","f2","w","w2","p","k","k2","s","e","e2","h"];
+function rootOf(Ps){let best="p",m=1e9;for(const j of JOINTS2){let d=0;for(let i=1;i<Ps.length;i++)d+=Math.hypot(Ps[i][j][0]-Ps[0][j][0],Ps[i][j][1]-Ps[0][j][1]);if(d<m-.5){m=d;best=j}}return best}
+function tween(A,B,u,root){
+ const P={front:A.front},seen={[root]:1},q=[root];P[root]=[A[root][0]+(B[root][0]-A[root][0])*u,A[root][1]+(B[root][1]-A[root][1])*u];
+ while(q.length){const a=q.shift();for(const [x,y] of BONES){const b=x===a?y:y===a?x:null;if(!b||seen[b])continue;seen[b]=1;q.push(b);
+  const va=[A[b][0]-A[a][0],A[b][1]-A[a][1]],vb=[B[b][0]-B[a][0],B[b][1]-B[a][1]],la=Math.hypot(...va),lb=Math.hypot(...vb);
+  let ta=Math.atan2(va[1],va[0]),tb=Math.atan2(vb[1],vb[0]),d=tb-ta;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+  const t=ta+d*u,l=la+(lb-la)*u;P[b]=[P[a][0]+Math.cos(t)*l,P[a][1]+Math.sin(t)*l]}}
+ // Inverse Kinematik: Hand oder Fuß, die in beiden Posen am selben Punkt liegen, bleiben dort (Hände am Boden, Füße am Boden)
+ for(const [r,m,e] of [["s","e","w"],["s","e2","w2"],["p","k","f"],["p","k2","f2"]]){
+  if(e===root||Math.hypot(A[e][0]-B[e][0],A[e][1]-B[e][1])>1.5)continue;
+  const T=A[e],R0=P[r],l1=Math.hypot(A[m][0]-A[r][0],A[m][1]-A[r][1]),l2=Math.hypot(A[e][0]-A[m][0],A[e][1]-A[m][1]);
+  // Beugerichtung aus der Pose, in der das Gelenk deutlicher gebeugt ist; in beiden gestreckt: nichts tun
+  const cr=X=>((X[m][0]-X[r][0])*(X[e][1]-X[r][1])-(X[m][1]-X[r][1])*(X[e][0]-X[r][0]))/((l1+l2)**2),ca=cr(A),cb=cr(B);
+  if(Math.max(Math.abs(ca),Math.abs(cb))<.03)continue;
+  const side=Math.sign(Math.abs(ca)>=Math.abs(cb)?ca:cb);
+  let dx=T[0]-R0[0],dy=T[1]-R0[1],d=Math.hypot(dx,dy)||1e-3;const ux=dx/d,uy=dy/d;
+  const dd=Math.min(Math.max(d,Math.abs(l1-l2)+1e-3),l1+l2-1e-3),k=(l1*l1-l2*l2+dd*dd)/(2*dd),hh=Math.sqrt(Math.max(0,l1*l1-k*k));
+  // Ellbogen/Knie auf die Seite, auf der es in der Ausgangspose liegt
+  P[m]=[R0[0]+ux*k+uy*hh*side,R0[1]+uy*k-ux*hh*side];
+  P[e]=d<=l1+l2?[T[0],T[1]]:[R0[0]+ux*(l1+l2),R0[1]+uy*(l1+l2)];
+ }
+ // Nichts unter den Boden
+ const low=Math.max(...Object.values(P).filter(Array.isArray).map(v=>v[1]));if(low>91)for(const k in P)if(Array.isArray(P[k]))P[k]=[P[k][0],P[k][1]-(low-91)];
+ return P;
+}
+const ease=u=>u<.5?2*u*u:1-2*(1-u)*(1-u);
+function animSvg(id){
+ const F=FIG[id],[x,y,w,h]=vbox(id),Ps=F.poses.map(([,P])=>FILL(P)),t=timing(id,Ps.length),f=Ps[0].front?"":" far",root=rootOf(Ps);
+ // Zeitleiste in Einzelbilder zerlegen: Halten = 2 Bilder, Bewegen = 10 Bilder mit weichem Anlauf und Abbremsen
+ const fr=[],tm=[];
+ for(let i=0;i<t.seq.length;i++){
+  if(i===0){fr.push(Ps[t.seq[0]]);tm.push(0);continue}
+  const a=Ps[t.seq[i-1]],b=Ps[t.seq[i]],t0=t.kt[i-1],t1=t.kt[i];
+  if(a===b){fr.push(b);tm.push(t1);continue}
+  for(let k=1;k<=10;k++){fr.push(k===10?b:tween(a,b,ease(k/10),root));tm.push(t0+(t1-t0)*k/10)}
+ }
+ const kt=tm.map(v=>+v.toFixed(4)).join(";"),r1=v=>+v.toFixed(1);
+ const A=(attr,get)=>{const v=fr.map(Q=>r1(get(Q)));return v.every(z=>z===v[0])?"":`<animate attributeName="${attr}" values="${v.join(";")}" keyTimes="${kt}" dur="${t.dur}s" repeatCount="indefinite"/>`};
+ const ln=(a,b,c)=>{const A0=typeof a==="function"?a:Q=>Q[a],B0=typeof b==="function"?b:Q=>Q[b],p=A0(fr[0]),q=B0(fr[0]);
+  return `<line class="${c}" x1="${r1(p[0])}" y1="${r1(p[1])}" x2="${r1(q[0])}" y2="${r1(q[1])}">${A("x1",Q=>A0(Q)[0])+A("y1",Q=>A0(Q)[1])+A("x2",Q=>B0(Q)[0])+A("y2",Q=>B0(Q)[1])}</line>`};
+ const P=fr[0],fl=F.floor?`<line class="fl" x1="${x}" y1="91.5" x2="${x+w}" y2="91.5"/>`:"";
+ // Hintere Gliedmaßen nur zeichnen, wenn die Figur sie wirklich hat (sonst nur Rechenhilfe)
+ const farA=F.poses.some(([,Q])=>Q.e2),farL=F.poses.some(([,Q])=>Q.k2);
+ const body=(farA?ln("s","e2","ua"+f)+ln("e2","w2","fa"+f):"")+(farL?ln("p","k2","th"+f)+ln("k2","f2","sh"+f):"")+ln("p","k","th")+ln("k","f","sh")+ln("s","p","t")+ln("s",NECK,"nk")
+  +`<circle class="hd" cx="${r1(P.h[0])}" cy="${r1(P.h[1])}" r="7.5">${A("cx",Q=>Q.h[0])+A("cy",Q=>Q.h[1])}</circle>`+ln("s","e","ua")+ln("e","w","fa");
+ const bag=F.bag?`<rect class="bag" x="${r1(P.w[0]-7)}" y="${r1(P.w[1]-1)}" width="14" height="13" rx="3">${A("x",Q=>Q.w[0]-7)+A("y",Q=>Q.w[1]-1)}</rect>`:"";
+ return `<svg class="fg" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${fl}${(F.props||[]).map(p=>p.svg).join("")}${body}${bag}</svg>`;
+}
+const anim=id=>{const F=FIG[id];if(!F)return "";const lab=`${EX[id].n}: ${F.poses.map(p=>p[0]).join(", dann ")}`;
+ return `<div class="anim" role="img" aria-label="${lab}">${F.poses.length<2||reduceMotion()?poseSvg(id,F.poses[F.poses.length-1][1]):animSvg(id)}</div>`};
 const still=id=>{const F=FIG[id];return F?poseSvg(id,F.poses[F.poses.length-1][1]):""};
 const seq=id=>{const F=FIG[id];return F?`<div class="seq">${F.poses.map(([l,P],i)=>`${i?'<span class="arr" aria-hidden="true">→</span>':""}<figure>${poseSvg(id,P)}<figcaption>${l}</figcaption></figure>`).join("")}</div>`:""};
 

@@ -116,6 +116,7 @@ async function run(name, viewport, { noChair = false } = {}) {
       return a.width > b.width + 1 || a.height > b.height + 1 || a.left < b.left - 1 || a.top < b.top - 1;
     }).length);
     check(loose === 0, `#${r}: ${loose} Figuren ragen aus ihrem Rahmen`);
+    if (r === "uebungen") check(await p.evaluate(() => document.querySelectorAll("#v-uebungen .anim animate").length) > 100, "Übungen sind nicht animiert");
     if (r === "fortschritt") check(!(await p.textContent("#v-fortschritt")).includes("Noch keine Tests"), "Testwerte fehlen im Fortschritt");
     await shot("8-" + r);
   }
