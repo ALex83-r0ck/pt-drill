@@ -103,6 +103,11 @@ async function run(name, viewport) {
   for (const r of ["plan", "fortschritt", "uebungen", "profil"]) {
     await p.goto(URL_ + "#" + r); await p.waitForTimeout(150);
     check(await width() <= viewport.width, `#${r} scrollt seitlich (${await width()}px)`);
+    const loose = await p.evaluate(() => [...document.querySelectorAll("section:not([hidden]) .anim svg")].filter(svg => {
+      const a = svg.getBoundingClientRect(), b = svg.parentElement.getBoundingClientRect();
+      return a.width > b.width + 1 || a.height > b.height + 1 || a.left < b.left - 1 || a.top < b.top - 1;
+    }).length);
+    check(loose === 0, `#${r}: ${loose} Figuren ragen aus ihrem Rahmen`);
     if (r === "fortschritt") check(!(await p.textContent("#v-fortschritt")).includes("Noch keine Tests"), "Testwerte fehlen im Fortschritt");
     await shot("8-" + r);
   }
@@ -112,6 +117,7 @@ async function run(name, viewport) {
 try {
   await run("mobil", { width: 390, height: 844 });
   await run("desktop", { width: 1366, height: 860 });
+  await run("breit", { width: 1920, height: 1000 });
   check(errors.length === 0, "JavaScript-Fehler:\n" + errors.join("\n"));
   console.log("Smoke test bestanden.");
 } catch (e) {
