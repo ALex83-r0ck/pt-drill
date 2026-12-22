@@ -28,8 +28,7 @@ const check = (ok, msg) => { if (!ok) throw new Error(`${step}: ${msg}`); };
 
 // Feste Uhr: Was unter "Heute" steht, hängt vom Wochentag ab. Mit der echten Uhr wäre der Test nur montags grün.
 const MONDAY = new Date(2027, 0, 4, 18, 0);
-// noChair: ohne Stuhl, mit Rucksack. Sonst: Stuhl ja, kein Tisch, kein Rucksack
-async function run(name, viewport, { noChair = false } = {}) {
+async function run(name, viewport) {
   const ctx = await browser.newContext({ viewport });
   await ctx.clock.install({ time: MONDAY });
   const p = await ctx.newPage();
@@ -54,7 +53,6 @@ async function run(name, viewport, { noChair = false } = {}) {
   await p.click("text=Profil anlegen");
   await p.fill("#p-age", "41"); await p.fill("#p-weight", "92"); await p.fill("#p-height", "182");
   await p.check("#p-j-knie");
-  if (noChair) { await p.uncheck("#p-chair"); await p.check("#p-pack"); }
   await shot("2-profil");
   await p.click("text=Speichern und Plan anpassen");
   await p.waitForTimeout(200);
@@ -71,8 +69,8 @@ async function run(name, viewport, { noChair = false } = {}) {
     check(!today.includes(bad), `Knie-Profil: ${bad} dürfen nicht im Plan sein`);
   check(today.includes("Aufwärmen"), "Aufwärmen fehlt im Plan");
   check(today.includes("Runden im Wechsel"), "Kraft soll im Wechsel laufen, nicht Satz für Satz dieselbe Übung");
-  check(!today.includes("Tisch"), "Ohne Tisch darf kein Rudern am Tisch im Plan sein");
-  check(today.includes(noChair ? "Rucksack-Rudern" : "Rudern im Türrahmen"), "Rücken-Alternative fehlt");
+  check(today.includes("Rudern im Türrahmen"), "Rückenübung fehlt");
+  check(today.includes("Aufwärmen: X-Bike"), "Aufwärmen soll auf dem X-Bike laufen");
   await shot("4-heute");
 
   step = `${name} Übungsdialog`;
@@ -82,8 +80,7 @@ async function run(name, viewport, { noChair = false } = {}) {
   step = `${name} Training`;
   await p.goto(URL_ + "#training");
   const pick = await p.textContent("#v-training");
-  if (noChair) check(!pick.includes("Stuhl") && pick.includes("Enge Liegestütze"), "Ohne Stuhl: Stuhl-Übungen im Plan");
-  else check(pick.includes("Stuhl-Dips"), "Mit Stuhl fehlen die Stuhl-Dips");
+  check(!/Tisch|Rucksack|Klimmz/.test(pick), "Übung mit Gerät im Plan");
   await p.click('#v-training [data-start="B"]');
   await p.waitForSelector(".drill .anim");
   await shot("6-training");
@@ -111,7 +108,7 @@ async function run(name, viewport, { noChair = false } = {}) {
   check(!/Kniebeugen|Burpees/.test(ics.replace(/\r\n /g, "")), "Kalender enthält Knie-Übungen");
 
   step = `${name} Seiten`;
-  for (const r of ["plan", "fortschritt", "uebungen", "profil"]) {
+  for (const r of ["plan", "fortschritt", "uebungen", "profil", "fasten"]) {
     await p.goto(URL_ + "#" + r); await p.waitForTimeout(150);
     check(await width() <= viewport.width, `#${r} scrollt seitlich (${await width()}px)`);
     const loose = await p.evaluate(() => [...document.querySelectorAll("section:not([hidden]) .anim svg")].filter(svg => {
@@ -141,7 +138,7 @@ async function rules() {
     p.done = () => ctx.close();
     return p;
   };
-  const data = (body = {}, more = {}) => ({ profile: { kind: "profile", start: "2027-01-04", updated: "2027-01-04", base: { push: 22, pull: 8, sit: 40, plank: 75, burp: 30 }, body: { joints: ["knie"], chair: true, ...body } }, tests: [], sessions: [], ...more });
+  const data = (body = {}, more = {}) => ({ profile: { kind: "profile", start: "2027-01-04", updated: "2027-01-04", base: { push: 22, pull: 8, sit: 40, plank: 75, burp: 30 }, body: { joints: ["knie"], ...body } }, tests: [], sessions: [], ...more });
   const T12 = "T12:00:00+01:00";
 
   step = "Wochentage";
@@ -149,7 +146,7 @@ async function rules() {
     const p = await at(`2027-01-${day}${T12}`, data());
     check((await p.text("#v-heute .st")) === want, `${day}.01. soll ${want} sein`);
     if (want === "RUHETAG") check(!(await p.text("#v-heute")).includes("trainieren: Pyramide"), "Ruhetag bietet Krafttraining an");
-    if (want === "AUSDAUER") check((await p.text("#v-heute")).includes("Zügiges Gehen"), "Knie: Laufen statt Gehen");
+    if (want === "AUSDAUER") check((await p.text("#v-heute")).includes("X-Bike"), "Ausdauer läuft nicht auf dem X-Bike");
     await p.done();
   }
 
@@ -179,7 +176,7 @@ async function rules() {
   p = await at("2027-01-06" + T12, data(), "training");
   await p.click('#v-training [data-start="B"]');
   await p.click("#go"); await p.clock.fastForward(10_000); await p.waitForTimeout(400);
-  check(/^1:(4|5)\d$/.test(await p.text("#cnt")), "Zeitübung läuft nicht nach der Uhr");
+  check(/^2:(4|5)\d$/.test(await p.text("#cnt")), "Zeitübung läuft nicht nach der Uhr");
   await p.click("#pause"); await p.click("#done"); await p.click("#go"); await p.click("#pause"); await p.click("#done"); // Pause drücken, dann Fertig
   const before = await p.text("#cnt"); await p.waitForTimeout(1600);
   check(await p.text("#cnt") !== before, "Satzpause steht, wenn vorher pausiert wurde");
@@ -191,7 +188,7 @@ async function rules() {
   await p.goto(URL_ + "#heute"); check((await p.text("#v-heute")).includes("Training fortsetzen"), "Laufende Einheit fehlt auf Heute");
   await p.goto(URL_ + "#training"); await p.click("#done"); await p.click("#end"); await p.waitForTimeout(150);
   const s = (await p.data()).sessions;
-  check(s.length === 1 && s[0].reps.push === Number(reps) && !s[0].reps.march, "Aufwärmen oder offene Sätze landen in der Statistik");
+  check(s.length === 1 && s[0].reps.push === Number(reps) && !s[0].reps.bike, "Aufwärmen oder offene Sätze landen in der Statistik");
   await p.click("text=Fertig"); await p.waitForSelector("#v-heute .brief"); await p.goto(URL_ + "#training"); await p.waitForTimeout(100);
   check(await p.isVisible('#v-training [data-start="A"]'), "Training-Tab hängt auf der Abschlussseite");
   await p.click('#v-training [data-start="A"]'); await p.click("#end"); await p.waitForTimeout(150);
@@ -201,27 +198,99 @@ async function rules() {
   step = "Knieschmerz";
   p = await at("2027-01-06" + T12, data({}, { sessions: [{ id: "s1", kind: "session", date: "2027-01-04", type: "A", week: 1, day: 0, min: 20, reps: { push: 30 }, pain: 7 }] }));
   const hurt = await p.text("#v-heute .order");
-  check(!/Glute Bridge|Knieheben|Beinheben/.test(hurt), "Beinübungen trotz Schmerz");
+  check(!/Glute Bridge|Knieheben|Beinheben|Box-Squats|Wandsitzen/.test(hurt), "Beinübungen trotz Schmerz");
   await p.goto(URL_ + "#plan"); await p.waitForTimeout(100);
   check((await p.text("#v-plan .pd >> nth=4")).includes("Beinheben"), "Schmerz von heute streicht Beinübungen im ganzen Plan");
   await p.done();
 
   step = "Übungswechsel";
   p = await at("2027-01-04" + T12, data({ joints: ["schulter"] }, { tests: [{ id: "t1", kind: "test", date: "2027-01-04", push: 22, pull: 40, sit: 40, plank: 75, burp: 60 }] }), "profil");
-  await p.uncheck("#p-j-schulter"); await p.check("#p-bar"); await p.fill("#p-weight", "82.5");
+  await p.uncheck("#p-j-schulter"); await p.fill("#p-weight", "82.5");
   await p.click("text=Speichern und Plan anpassen"); await p.waitForTimeout(150);
   check((await p.data()).profile.body.weight === 82.5, "Gewicht mit Komma geht nicht");
   const sw = await p.text("#v-heute");
-  check(sw.includes("andere Testübungen") && sw.includes("Negative Klimmzüge"), "40 Superman werden als 40 Klimmzüge verplant");
+  check(sw.includes("andere Testübungen") && /Rudern im Türrahmen ?je 4 pro Seite/.test(sw), "40 Superman werden als 40-mal Rudern verplant");
   await p.done();
 
   step = "Schulter";
   p = await at("2027-01-06" + T12, data({ joints: ["schulter"] }));
-  check(!/Burpees|Mountain|Hampelmann|Liegestütze (je|auf)/.test((await p.text("#v-heute .order")).replace("Erhöhte Liegestütze", "")), "Schulter: ungeeignete Übung im Zirkel");
+  check(!/Burpees|Mountain|Hampelmann|(^|[^-])Liegestütze/.test(await p.text("#v-heute .order")), "Schulter: ungeeignete Übung im Zirkel");
+  await p.done();
+
+  step = "Alte Geräteübungen";
+  p = await at("2027-01-06" + T12, data({ bar: true }, { sessions: [{ id: "s1", kind: "session", date: "2027-01-04", type: "A", week: 1, day: 0, min: 20, reps: { dip: 30, neg: 9 } }] }), "fortschritt");
+  check((await p.text("#v-fortschritt")).includes("Stuhl-Dips"), "Alte Einheiten verlieren ihre Übungen");
+  await p.done();
+
+  step = "Fasten";
+  p = await at("2027-01-04T19:30:00+01:00", data(), "fasten"); // Montag Abend, Dienstag Ausdauer
+  await p.click('[data-fplan="16"]'); await p.click('[data-f="on"]');
+  const table = await p.text("#v-fasten table");
+  check(/Mo ?Kraft ?10:00 bis 20:00/.test(table) && /Di ?Ausdauer ?12:00 bis 20:00/.test(table), "Essensfenster passt nicht zum Training: " + table);
+  await p.click('#v-fasten [data-f="start"]');
+  check((await p.text("[data-fdial]")).includes("von 16 h"), "Vor dem Ausdauertag gelten 16 Stunden");
+  await p.reload(); check(await p.isVisible("[data-fdial]"), "Neuladen verliert das Fasten");
+  await p.clock.fastForward(16 * 3600_000 + 60_000); await p.waitForTimeout(200);
+  check((await p.text("[data-fdial]")).includes("erreicht"), "Ziel wird nicht erkannt");
+  await p.click('#v-fasten [data-f="stop"]'); await p.click('#v-fasten [data-f="stop"]'); await p.waitForTimeout(100);
+  const fl = (await p.data()).fast.log; check(fl.length === 1 && Math.round((fl[0].end - fl[0].start) / 36e5) === 16, "Fastenphase nicht gespeichert");
+  await p.goto(URL_ + "#plan"); await p.waitForTimeout(100);
+  check((await p.text("#v-plan")).includes("Essensfenster"), "Plan zeigt das Essensfenster nicht");
+  const [bk] = await Promise.all([p.waitForEvent("download"), p.goto(URL_ + "#fortschritt").then(() => p.click("#exp"))]);
+  const file = await bk.path(); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.goto(URL_ + "#fortschritt");
+  await p.setInputFiles("#imp", { name: "b.json", mimeType: "application/json", buffer: await readFile(file) }); await p.waitForTimeout(200);
+  check((await p.data()).fast?.log.length === 1, "Backup enthält das Fasten nicht");
+  await p.done();
+  p = await at("2027-01-05T20:00:00+01:00", { ...data(), fast: { on: true, plan: 16, time: "18:00", cur: { start: Date.parse("2027-01-05T19:55:00+01:00") }, log: [] } }, "fasten");
+  check((await p.text("[data-fdial]")).includes("von 14 h"), "Vor dem Krafttag höchstens 14 Stunden");
+  await p.done();
+  p = await at("2027-01-06T18:00:00+01:00", { ...data(), fast: { on: true, plan: 16, time: "06:30", cur: null, log: [] } }, "fasten");
+  check(/Mi ?Zirkel ?07:30 bis 17:30/.test(await p.text("#v-fasten table")), "Frühtraining: Fenster soll nach dem Training öffnen");
+  await p.done();
+  for (const b of [{ age: 16 }, { weight: 50, height: 180 }]) {
+    p = await at("2027-01-06" + T12, data(b), "fasten");
+    check(await p.locator('[data-f="on"]').count() === 0, "Fasten trotz Ausschlussgrund: " + JSON.stringify(b));
+    await p.done();
+  }
+
+  step = "140 kg";
+  const big = { weight: 140, height: 182, age: 41 };
+  p = await at("2027-01-04" + T12, { ...data(big), profile: { kind: "profile", body: { joints: ["knie"], ...big } } }, "test");
+  const tt = await p.text("#v-test");
+  check(/Wand-Liegestütze/.test(tt) && /Dead Bug/.test(tt) && /Unterarmstütz erhöht/.test(tt), "Test ist zu schwer für das Profil");
+  for (const [k, v] of [["push", 24], ["pull", 10], ["sit", 20], ["plank", 40], ["burp", 40]]) await p.fill(`#t-${k}`, String(v));
+  await p.click("text=Speichern und Plan berechnen"); await p.waitForSelector("#v-heute .order");
+  check((await p.text("#msg")).includes("Nächste Stufe: Liegestütze an der Arbeitsplatte"), "Stufe steigt nicht");
+  const hv = await p.text("#v-heute");
+  check(/Arbeitsplatte ?je 7 Wdh/.test(hv) && hv.includes("Box-Squats") && !/andere Testübungen/.test(hv), "Plan passt nicht zur neuen Stufe: " + hv.slice(0, 400));
+  check(hv.includes("zulässige Benutzergewicht"), "Hinweis zum X-Bike fehlt");
+  check(hv.includes("0 von 155 g"), "Eiweißziel falsch");
+  await p.click('[data-prot="30"]'); await p.click('[data-prot="20"]'); check((await p.text("#v-heute")).includes("50 von 155 g"), "Eiweiß zählt nicht");
+  await p.fill("#w-kg", "139.4"); await p.press("#w-kg", "Enter"); await p.waitForTimeout(100);
+  check((await p.data()).weights[0].kg === 139.4 && (await p.data()).profile.body.weight === 139.4, "Gewicht nicht gespeichert");
+  for (let w = 1; w <= 12; w++) { await p.goto(URL_ + "#plan"); await p.waitForSelector("#wsel"); await p.selectOption("#wsel", String(w));
+    const t = await p.text("#v-plan"); check(!/Sit-ups|Mountain|Burpees|Hampelmann|Kniebeugen|Enge Lieg|Superman|NaN|undefined/.test(t), `Woche ${w}: ungeeignete Übung`); }
+  await p.goto(URL_ + "#profil"); await p.fill("#p-bikemax", "120"); await p.click("text=Speichern und Plan anpassen"); await p.waitForTimeout(150);
+  await p.goto(URL_ + "#plan"); await p.waitForTimeout(100);
+  const pl2 = await p.text("#v-plan"); check(!pl2.includes("X-Bike") && pl2.includes("Zügiges Gehen"), "X-Bike trotz überschrittenem Gewicht");
+  await p.done();
+
+  step = "Intervalle";
+  p = await at("2027-01-19" + T12, data());
+  check((await p.text("#v-heute .order")).includes("1 min zügig"), "Intervalle fehlen in Woche 3");
+  await p.click('#v-heute [data-start="L"]'); await p.click("#go"); await p.clock.fastForward(301_000); await p.waitForTimeout(400);
+  check((await p.text(".drill .ex")).includes("Zügig") && await p.isVisible("#pause"), "Intervall startet nicht von selbst");
+  await p.done();
+  p = await at("2027-01-21" + T12, data()); await p.click('#v-heute [data-start="L"]'); await p.waitForTimeout(100);
+  check(!(await p.text("#v-training")).includes("Zügig treten"), "Intervalle am Ruhetag"); await p.done();
+
+  step = "Gewichtstrend";
+  p = await at("2027-01-25" + T12, data(big, { weights: [["2027-01-04", 140], ["2027-01-11", 139.2], ["2027-01-18", 138.5], ["2027-01-25", 137.8]].map(([date, kg]) => ({ date, kg })) }), "fortschritt");
+  check((await p.text("#v-fortschritt")).includes("0,7 kg pro Woche runter"), "Trend falsch");
   await p.done();
 
   step = "Tabellen";
-  for (const b of [{ joints: [] }, { joints: ["hand"] }, { joints: ["schulter", "hand", "ruecken", "knie"] }, { joints: [], bar: true, chair: false }, { joints: ["ruecken"], pack: true, age: 60 }, { joints: [], weight: 130, height: 175 }, { joints: ["schulter"], chair: false }]) {
+  for (const b of [{ joints: [] }, { joints: ["hand"] }, { joints: ["schulter", "hand", "ruecken", "knie"] }, { joints: [], bike: false }, { joints: ["ruecken"], age: 60 }, { joints: [], bike: false, weight: 130, height: 175 }, { joints: ["schulter"], bar: true, table: true }]) {
     p = await at("2027-01-04" + T12, data(b), "plan");
     for (let w = 1; w <= 12; w++) {
       await p.selectOption("#wsel", String(w)); const t = await p.text("#v-plan");
@@ -234,7 +303,7 @@ async function rules() {
 try {
   await run("mobil", { width: 390, height: 844 });
   await run("desktop", { width: 1366, height: 860 });
-  await run("breit", { width: 1920, height: 1000 }, { noChair: true });
+  await run("breit", { width: 1920, height: 1000 });
   await rules();
   check(errors.length === 0, "JavaScript-Fehler:\n" + errors.join("\n"));
   console.log("Smoke test bestanden.");
