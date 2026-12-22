@@ -20,8 +20,9 @@ const ASSETS = [
   "icons/favicon-32.png"
 ];
 
+// cache: "reload" umgeht den HTTP-Cache (GitHub Pages: 10 min). Sonst landet nach einem Deploy die alte Seite im neuen Cache.
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))));
 });
 
 self.addEventListener("activate", e => {
