@@ -1,18 +1,20 @@
 # PT Drill
 
-Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpergewicht: Boden, Wand und Türrahmen reichen. Einziges Gerät ist ein Heimtrainer (Fahrrad), der sich im Profil abwählen lässt. Ein Profil (Alter, Gewicht, Größe, Gelenke) und ein Einstufungstest bestimmen den 12-Wochen-Plan. Ein geführter Timer begleitet dich Satz für Satz durch jedes Training. Diagramme, Rekorde, Abzeichen und Wochenserien halten dich dran.
+Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpergewicht: Boden, Wand, Türrahmen, Arbeitsplatte und ein stabiler Stuhl reichen. Einziges Gerät ist ein X-Bike, das sich im Profil abwählen lässt. Ein Profil (Alter, Gewicht, Größe, Gelenke) und ein Einstufungstest bestimmen den 12-Wochen-Plan. Ein geführter Timer begleitet dich Satz für Satz durch jedes Training. Diagramme, Rekorde, Abzeichen und Wochenserien halten dich dran.
 
 > **Status:** Installierbare Web-App (PWA), funktioniert offline. Die Belastungskurve wird gerade im echten Training getestet.
 
 ## Funktionen
 
 - **Profil auf dem Gerät:** Alter, Gewicht, Größe, Gelenke, die geschont werden sollen (Knie, Schultern, Handgelenke, unterer Rücken). Die App tauscht danach Übungen aus, verlängert Pausen ab 50 Jahren und schätzt den Kalorienverbrauch. Kein Konto, kein Server.
-- **Knieschutz:** Bei Knieproblemen gibt es keine Kniebeugen, Ausfallschritte, Sprünge oder Burpees. Stattdessen kommen Glute Bridge, gestrecktes und seitliches Beinheben (kräftigt die Muskeln, die das Knie führen), Schattenboxen und Knieheben dran, und die Ausdauer läuft auf dem Heimtrainer oder als zügiges Gehen.
-- **Knie-Check:** Bei Knieproblemen fragt die App nach jedem Training: gut, spürbar oder Schmerz? Bei „spürbar“ werden die Beinübungen der nächsten Einheit 30 % leichter. Bei „Schmerz“ fallen Beinübungen und Knieheben weg, und die App rät zur ärztlichen Abklärung, falls das anhält. Die Antwort gilt höchstens 7 Tage und ändert nur die nächste Einheit, nicht den ganzen Plan.
-- **Aufwärmen:** Jede Krafteinheit beginnt mit 3 Minuten lockerem Radeln (ohne Heimtrainer: 2 Minuten Knieheben). Es zählt nicht in die Statistik.
+- **Knieschutz:** Bei Knieproblemen gibt es keine tiefen Kniebeugen, Ausfallschritte, Sprünge oder Burpees. Stattdessen kommen Box-Squats auf einen hohen Stuhl, kurzes Wandsitzen, Glute Bridge, gestrecktes und seitliches Beinheben (kräftigt die Muskeln, die das Knie führen), Schattenboxen und Knieheben dran, und die Ausdauer läuft auf dem X-Bike oder als zügiges Gehen.
+- **Knie-Check:** Bei Knieproblemen fragt die App nach jedem Training: gut, spürbar oder Schmerz? Bei „spürbar“ werden die Beinübungen der nächsten Einheit 30 % leichter, Box-Squats und Wandsitzen entfallen. Bei „Schmerz“ fallen Beinübungen und Knieheben weg, und die App rät zur ärztlichen Abklärung, falls das anhält. Die Antwort gilt höchstens 7 Tage und ändert nur die nächste Einheit, nicht den ganzen Plan.
+- **Aufwärmen:** Jede Krafteinheit beginnt mit 3 Minuten lockerem Radeln (ohne X-Bike: 2 Minuten Knieheben). Es zählt nicht in die Statistik.
 - **Einstufungstest:** fünf Disziplinen, passend zum Profil. Daraus berechnen sich alle Wiederholungen im Plan. Ändert sich durch das Profil eine Testübung, vergleicht die App alte und neue Werte nicht und plant bis zum nächsten Test mit Einsteigerwerten.
 - **12-Wochen-Plan:** drei Krafteinheiten und eine Ausdauereinheit pro Woche, mit wachsender Last und Entlastungswochen. Übungen laufen im Wechsel (Drücken, Ziehen, Beine), schwere Übungen kommen zuerst, leichte zum Ausklang. Gesteigert wird über Wiederholungen, nicht über immer mehr Sätze.
-- **Heimtrainer:** Aufwärmen und Ausdauereinheit laufen auf dem Rad, mit Hinweisen zu Sattelhöhe, Widerstand und Trittfrequenz.
+- **X-Bike:** Aufwärmen und Ausdauereinheit laufen auf dem Rad, ab Woche 3 jede zweite Woche mit kurzen Intervallen (1 min zügig, 2 min locker). Trag das zulässige Benutzergewicht im Profil ein: Liegt dein Gewicht darüber, plant die App Gehen statt Radeln.
+- **Gelenkschonende Stufen:** Liegestütze steigen von der Wand über Arbeitsplatte und Stuhl zum Boden. Ab 20 sauberen Wiederholungen im Test geht es eine Stufe hoch, unter 8 eine runter. Ab BMI 30 gibt es Dead Bug, Vogel-Hund im Stehen und erhöhten Unterarmstütz statt Sit-ups und Boden-Plank, dazu Box-Squats und keine Sprünge.
+- **Gewicht und Eiweiß:** Gewichtsverlauf mit 4-Wochen-Trend und ein Tagesziel für Eiweiß zum Antippen. Ziel: 1,6 g pro kg, bei höherem Gewicht auf ein angepasstes Körpergewicht gerechnet.
 - **Fastentracker:** 12:12, 14:10 oder 16:8, abgestimmt auf den Trainingsplan. Details unten.
 - **Workout-Timer:** Übung und Zielzahl Satz für Satz, automatische Pausen mit Countdown-Piepen und deutscher Sprachansage. Die tatsächlich geschafften Wiederholungen trägst du mit +/− ein. Der Timer rechnet mit der Uhrzeit und stimmt deshalb auch nach einer Weile im Hintergrund. Ein laufendes Training übersteht ein Neuladen (bis zu 3 Stunden).
 - **Fortschritt als Diagramme:** Verlauf pro Testdisziplin mit Rekordpunkt, Minuten oder kcal pro Woche, Wiederholungen oder Sekunden pro Einheit für jede deiner Übungen.
@@ -22,17 +24,16 @@ Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpe
 - **Flüssige Animationen:** Die Figuren gleiten über Gelenkwinkel von Pose zu Pose, die Knochen behalten also ihre Länge. Hände und Füße, die am Boden, an der Wand oder am Türrahmen liegen, bleiben dort (inverse Kinematik). Kraftübungen laufen im Übungstempo: langsam in die schwere Position, zügig zurück. Bei „Bewegung reduzieren“ im System zeigt die App Standbilder.
 - **Offline und installierbar:** Als App auf den Homescreen legen, ohne App Store. Funktioniert ohne Netz.
 - **Backup:** Daten als JSON-Datei herunterladen und wieder laden, auch auf einem anderen Gerät.
-- **Automatische Skalierung:** Bei weniger als 8 Liegestützen gibt es Knie-Liegestütze, mit Knieproblemen Wand-Liegestütze.
 
 ### Einstufungstest
 
 | Disziplin | Messung |
 |---|---|
-| Liegestütze (Schulter: an der Wand) | maximale Wiederholungen am Stück |
-| Rudern im Türrahmen (Schulter: Superman in 1 Minute) | maximale Wiederholungen |
-| Sit-ups (Rücken: Dead Bug) | Wiederholungen in 2 Minuten |
-| Unterarmstütz | Haltezeit in Sekunden |
-| Burpees (Knie oder Schulter: Knieheben 1 Minute, Gewicht oder Alter: Step-back-Burpees) | Wiederholungen in 3 Minuten |
+| Liegestütze (je nach Stufe: Wand, Arbeitsplatte, Stuhl, Boden) | maximale Wiederholungen am Stück |
+| Rudern im Türrahmen oder mit Handtuch an der Tür (Schulter: Superman in 1 Minute) | maximale Wiederholungen |
+| Sit-ups (Rücken oder BMI ab 30: Dead Bug) | Wiederholungen in 2 Minuten |
+| Unterarmstütz (BMI ab 30 oder Schulter: erhöht) | Haltezeit in Sekunden |
+| Burpees (Knie oder Schulter: Knieheben 1 Minute, BMI ab 30: Knieheben, Alter: Step-back-Burpees) | Wiederholungen in 3 Minuten |
 
 Neu getestet wird am Samstag der Wochen 4, 8 und 12. Der Freitag davor ist frei, damit du ausgeruht testest. Danach passt sich der Plan an.
 
@@ -46,10 +47,10 @@ Zwischen zwei Krafttagen liegt immer mindestens ein Tag. Für Einsteiger empfieh
 
 | Einheit | Aufbau | Dauer |
 |---|---|---|
-| Kraft | 3 min Aufwärmen · 3 Runden Drücken → Ziehen → Beine · 2 Runden Rumpf → Trizeps · Unterarmstütz | 20 bis 30 min |
+| Kraft | 3 min Aufwärmen · 3 Runden Drücken → Ziehen → Beine · 2 Runden Rumpf → Trizeps oder Rücken · Unterarmstütz | 20 bis 30 min |
 | Zirkel | 3 min Aufwärmen · 3 Runden (ab Woche 5: 4) aus Kondition, Drücken, Beine, Rumpf, Kondition | 15 bis 30 min |
 | Pyramide | 3 min Aufwärmen · Drücken und Ziehen im Wechsel 1-2-3-…-5-…-1 · leichte Bein- und Rumpfübungen zum Ausklang | 10 bis 20 min |
-| Ausdauer | Heimtrainer, sonst Lauf oder bei Knieproblemen zügiges Gehen | 20 bis 40 min |
+| Ausdauer | X-Bike, sonst Lauf oder bei Knieproblemen zügiges Gehen | 20 bis 40 min |
 
 Warum im Wechsel: Wenn man abwechselnd Gegenspieler trainiert (Drücken und Ziehen), bleibt die Leistung pro Satz gleich, die Einheit dauert aber deutlich kürzer. Und was am Ende einer Einheit kommt, leidet unter Ermüdung, deshalb stehen die schweren Übungen vorn.
 
@@ -69,7 +70,7 @@ Die Prozentwerte sind ein Startwert, kein offizieller Standard. Sie werden nach 
 - Unter 18 Jahren und bei Untergewicht (BMI unter 18,5) ist der Tracker gesperrt. Vor dem Einschalten zeigt er, wer nicht ohne ärztliche Rücksprache fasten sollte. Längeres Fasten als geplant wird nicht belohnt.
 - Fenster und Einheit stehen auch im Wochenplan und in der Kalenderdatei. Eine Benachrichtigung zum Fastenende gibt es nicht, das kann eine Web-App ohne Server nicht verlässlich.
 
-Hintergrund: Metaanalysen finden bei Essensfenster plus Krafttraining etwas mehr Fettabbau bei erhaltener Muskelmasse und Kraft ([Nutrients 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11434652/)). Radfahren auf dem Heimtrainer verringerte bei Kniearthrose die Schmerzen ([Luan u. a. 2021](https://pubmed.ncbi.nlm.nih.gov/33167714/)).
+Hintergrund: Metaanalysen finden bei Essensfenster plus Krafttraining etwas mehr Fettabbau bei erhaltener Muskelmasse und Kraft ([Nutrients 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11434652/)). Gegenüber einer gleich großen Kalorienreduktion ohne Fastenfenster ist der Vorteil aber klein bis null ([Metaanalyse 2025](https://pubmed.ncbi.nlm.nih.gov/40367516/)). Beim Abnehmen verbessern 1,2 bis 1,6 g Eiweiß pro kg die Körperzusammensetzung ([Übersicht 2015](https://pubmed.ncbi.nlm.nih.gov/25926512/)). Radfahren auf dem Heimtrainer verringerte bei Kniearthrose die Schmerzen ([Luan u. a. 2021](https://pubmed.ncbi.nlm.nih.gov/33167714/)).
 
 ## Installieren
 
