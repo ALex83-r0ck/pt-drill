@@ -8,16 +8,17 @@ Heimtraining im Militärstil für Smartphone und Desktop, **ohne Geräte**: Wand
 
 - **Profil auf dem Gerät:** Alter, Gewicht, Größe, Gelenke, die geschont werden sollen (Knie, Schultern, Handgelenke, unterer Rücken), Klimmzugstange ja oder nein. Die App tauscht danach Übungen aus, verlängert Pausen ab 50 Jahren und schätzt den Kalorienverbrauch. Kein Konto, kein Server.
 - **Knieschutz:** Bei Knieproblemen gibt es keine Kniebeugen, Ausfallschritte, Sprünge oder Burpees. Stattdessen kommen Glute Bridge, gestrecktes und seitliches Beinheben (kräftigt die Muskeln, die das Knie führen), Schattenboxen und Knieheben dran, und Laufen wird zu zügigem Gehen.
-- **Gelenk-Check:** Nach jedem Training fragst du dich: gut, spürbar oder Schmerz? Bei „spürbar“ werden die Beinübungen der nächsten Einheit 30 % leichter. Bei „Schmerz“ fallen sie weg, und die App rät zur ärztlichen Abklärung, falls das anhält.
-- **Aufwärmen:** Jede Einheit beginnt mit 2 Minuten lockerem Knieheben.
-- **Einstufungstest:** fünf Disziplinen, passend zum Profil. Daraus berechnen sich alle Wiederholungen im Plan.
+- **Knie-Check:** Bei Knieproblemen fragt die App nach jedem Training: gut, spürbar oder Schmerz? Bei „spürbar“ werden die Beinübungen der nächsten Einheit 30 % leichter. Bei „Schmerz“ fallen Beinübungen und Knieheben weg, und die App rät zur ärztlichen Abklärung, falls das anhält. Die Antwort gilt höchstens 7 Tage und ändert nur die nächste Einheit, nicht den ganzen Plan.
+- **Aufwärmen:** Jede Krafteinheit beginnt mit 2 Minuten lockerem Knieheben. Es zählt nicht in die Statistik.
+- **Einstufungstest:** fünf Disziplinen, passend zum Profil. Daraus berechnen sich alle Wiederholungen im Plan. Ändert sich durch das Profil eine Testübung, vergleicht die App alte und neue Werte nicht und plant bis zum nächsten Test mit Einsteigerwerten.
 - **12-Wochen-Plan:** drei Krafteinheiten und eine Ausdauereinheit pro Woche, mit wachsender Last und Entlastungswochen. Übungen laufen im Wechsel (Drücken, Ziehen, Beine), schwere Übungen kommen zuerst, leichte zum Ausklang. Gesteigert wird über Wiederholungen, nicht über immer mehr Sätze.
 - **Ausstattung:** Ohne Tisch gibt es Rudern im Türrahmen oder mit Rucksack, ohne Stuhl Wand-Liegestütze und enge Liegestütze.
-- **Workout-Timer:** Übung und Zielzahl Satz für Satz, automatische Pausen mit Countdown-Piepen und deutscher Sprachansage. Die tatsächlich geschafften Wiederholungen trägst du mit +/− ein.
-- **Fortschritt als Diagramme:** Verlauf pro Testdisziplin mit Rekordpunkt, Minuten oder kcal pro Woche, Wiederholungen pro Einheit für jede deiner Übungen.
-- **Motivation:** Wochenserie (Wochen in Folge mit mindestens 3 Einheiten), 14 Abzeichen, persönliche Rekorde, geschätzte Kalorien, Spruch des Tages, nächstes Abzeichen auf der Startseite, Hinweis nach 3 Tagen Pause.
+- **Workout-Timer:** Übung und Zielzahl Satz für Satz, automatische Pausen mit Countdown-Piepen und deutscher Sprachansage. Die tatsächlich geschafften Wiederholungen trägst du mit +/− ein. Der Timer rechnet mit der Uhrzeit und stimmt deshalb auch nach einer Weile im Hintergrund. Ein laufendes Training übersteht ein Neuladen (bis zu 3 Stunden).
+- **Fortschritt als Diagramme:** Verlauf pro Testdisziplin mit Rekordpunkt, Minuten oder kcal pro Woche, Wiederholungen oder Sekunden pro Einheit für jede deiner Übungen.
+- **Motivation:** Wochenserie (Wochen in Folge mit mindestens 3 Einheiten), 14 Abzeichen, persönliche Rekorde, geschätzte Kalorien, Spruch des Tages, nächstes Abzeichen auf der Startseite, Hinweis nach 4 Tagen Pause.
 - **Erinnerung:** Die Trainingstage als Kalenderdatei (.ics) mit Erinnerung 15 Minuten vorher. Der Kalender des Handys erinnert dich zuverlässig, auch wenn die App geschlossen ist. Echte Push-Nachrichten kann eine Web-App ohne Server nicht verlässlich schicken, deshalb dieser Weg.
-- **Übungsbibliothek:** über 20 Übungen mit animierten Figuren, Ausführung, je einer leichteren und einer schwereren Variante. Die Figuren erscheinen auch im Timer.
+- **Übungsbibliothek:** über 25 Übungen mit animierten Figuren, Ausführung, je einer leichteren und einer schwereren Variante. Die Figuren erscheinen auch im Timer.
+- **Flüssige Animationen:** Die Figuren gleiten über Gelenkwinkel von Pose zu Pose, die Knochen behalten also ihre Länge. Hände und Füße, die am Boden, an der Stange oder am Stuhl liegen, bleiben dort (inverse Kinematik). Kraftübungen laufen im Übungstempo: langsam in die schwere Position, zügig zurück. Bei „Bewegung reduzieren“ im System zeigt die App Standbilder.
 - **Offline und installierbar:** Als App auf den Homescreen legen, ohne App Store. Funktioniert ohne Netz.
 - **Backup:** Daten als JSON-Datei herunterladen und wieder laden, auch auf einem anderen Gerät.
 - **Automatische Skalierung:** Bei weniger als 8 Liegestützen gibt es erhöhte Liegestütze am Stuhl. Mit Klimmzugstange und weniger als 3 Klimmzügen gibt es negative Klimmzüge.
@@ -27,18 +28,18 @@ Heimtraining im Militärstil für Smartphone und Desktop, **ohne Geräte**: Wand
 | Disziplin | Messung |
 |---|---|
 | Liegestütze (Schulter: erhöht am Stuhl) | maximale Wiederholungen am Stück |
-| Rudern am Tisch (mit Stange: Klimmzüge, Schulter: Superman) | maximale Wiederholungen |
+| Rudern am Tisch, mit Rucksack oder im Türrahmen (mit Stange: Klimmzüge, Schulter: Superman in 1 Minute) | maximale Wiederholungen |
 | Sit-ups (Rücken: Dead Bug) | Wiederholungen in 2 Minuten |
 | Unterarmstütz | Haltezeit in Sekunden |
-| Burpees (Knie: Knieheben 1 Minute, Gewicht oder Alter: Step-back-Burpees) | Wiederholungen in 3 Minuten |
+| Burpees (Knie oder Schulter: Knieheben 1 Minute, Gewicht oder Alter: Step-back-Burpees) | Wiederholungen in 3 Minuten |
 
-Neu getestet wird am Samstag der Wochen 4 und 8 sowie in Woche 12 (Abschlusstest). Danach passt sich der Plan an.
+Neu getestet wird am Samstag der Wochen 4, 8 und 12. Der Freitag davor ist frei, damit du ausgeruht testest. Danach passt sich der Plan an.
 
 ## Wochenplan
 
 | Mo | Di | Mi | Do | Fr | Sa | So |
 |---|---|---|---|---|---|---|
-| Kraft | Ausdauer | Zirkel | Ruhe | Pyramide | Ruhe (Test in Woche 4, 8, 12) | Ruhe |
+| Kraft | Ausdauer | Zirkel | Ruhe | Pyramide (Ruhe in Woche 4, 8, 12) | Ruhe (Test in Woche 4, 8, 12) | Ruhe |
 
 Zwischen zwei Krafttagen liegt immer mindestens ein Tag. Für Einsteiger empfiehlt das American College of Sports Medicine 2 bis 3 Krafttage pro Woche mit 1 bis 3 Sätzen pro Übung.
 
@@ -55,7 +56,7 @@ Die Satzlast als Anteil deines Testmaximums:
 
 | Woche | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Last | 55 % | 60 % | 65 % | 50 % *(Entlastung)* | 65 % | 70 % | 75 % | 55 % *(Entlastung)* | 75 % | 80 % | 85 % | Test |
+| Last | 55 % | 60 % | 65 % | 50 % *(Entlastung)* | 65 % | 70 % | 75 % | 55 % *(Entlastung)* | 75 % | 80 % | 85 % | 60 % *(Entlastung, Test)* |
 
 Die Prozentwerte sind ein Startwert, kein offizieller Standard. Sie werden nach den ersten Wochen im Training angepasst.
 
@@ -71,7 +72,7 @@ Updates kommen automatisch. Nach einem neuen Deploy erscheint unten „Neue Vers
 
 ### Am Laptop und Desktop
 
-Ab etwa 1000 px Breite zeigt das Training rechts den kompletten Ablauf mit dem aktuellen Schritt. Die Übungsbibliothek wird zur Liste mit Detailansicht. Der Countdown läuft im Tab-Titel mit, du siehst die Pause also auch, wenn du in einem anderen Tab bist. Den Wochenplan kannst du drucken.
+Ab etwa 1100 px Breite zeigt das Training rechts den kompletten Ablauf mit dem aktuellen Schritt. Der Countdown läuft im Tab-Titel mit, du siehst die Pause also auch, wenn du in einem anderen Tab bist. Den Wochenplan kannst du drucken.
 
 | Taste | Wirkung |
 |---|---|
@@ -129,7 +130,7 @@ npm install --no-save playwright && npx playwright install chromium
 node tests/smoke.mjs
 ```
 
-Der Test legt ein Profil mit Knieproblem an, macht den Einstufungstest, startet ein Zirkeltraining, füllt den Gelenk-Check aus, lädt die Kalenderdatei und öffnet alle Seiten. Er prüft unter anderem: keine Kniebeugen, Burpees oder Sprünge im Plan, kein seitliches Scrollen und keine JavaScript-Fehler. Mit `SHOTS=ordner` speichert er Screenshots.
+Der Test läuft mit einer festen Uhr, das Ergebnis hängt also nicht vom Wochentag ab. Er legt ein Profil mit Knieproblem an, macht den Einstufungstest, startet ein Zirkeltraining, füllt den Gelenk-Check aus, lädt die Kalenderdatei und öffnet alle Seiten. Er prüft unter anderem: keine Kniebeugen, Burpees oder Sprünge im Plan, kein seitliches Scrollen und keine JavaScript-Fehler. Danach prüft er einzelne Regeln an anderen Tagen und mit anderen Profilen, zum Beispiel Testwoche, Zeitumstellung, Neustart des Plans, Timer im Hintergrund und Knieschmerz. Mit `SHOTS=ordner` speichert er Screenshots.
 
 ## Deployment
 
