@@ -297,8 +297,31 @@ async function templates() {
   }
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates()]);
+// 3 oder 5 Tage pro Woche
+async function fiveDays() {
+  const base = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 }, body = { weight: 120, height: 180, gym: true };
+  const auto = b => ({ ...profile({ ...body, ...b }), start: "2027-01-04", updated: "2027-01-04", base });
+  let p = await open({ profile: auto(), sessions: [] }, "ausblick"), t = await p.text("#out-5");
+  check(/−4 bis −10 kg\s+−5 bis −11 kg/.test(t) && /27 bis 39 min\s+33 bis 45 min/.test(t) && t.includes("Fang mit drei Tagen an"), "Vergleich falsch: " + t); await p.shot("fuenf");
+  check((await p.text("#out-w")).includes("4 bis 10 kg"), "Drei Tage sind nicht Standard"); await p.click('[data-d5="1"]'); check((await p.text("#out-w")).includes("5 bis 11 kg") && (await p.text("#out-c")).includes("45 Minuten"), "Umschalten wirkt nicht");
+  await p.click('[data-five="on"]'); await p.waitForSelector("#wsel"); const types = () => p.locator("#v-plan .ty").allInnerTexts();
+  const norm = async () => (await types()).map(x => x.toLowerCase()).join();
+  check(await norm() === "kraft,ausdauer,zirkel,ausdauer,pyramide,ruhe,ruhe", "Fünf Tage im Plan falsch: " + await norm());
+  await p.selectOption("#wsel", "3"); const thu = await p.locator("#v-plan .pd >> nth=3").textContent(), tue = await p.locator("#v-plan .pd >> nth=1").textContent(); check(!thu.includes("Zügig") && tue.includes("Zügig"), "Intervalle am Donnerstag");
+  await p.selectOption("#wsel", "4"); check(await norm() === "kraft,ausdauer,zirkel,ruhe,ruhe,test,ruhe", "Testwoche falsch: " + await norm());
+  await p.goto(URL_ + "#profil"); check(await p.inputValue("#p-five") === "1", "Auswahl fehlt im Profil"); await p.click("text=Speichern und Plan anpassen"); check((await p.state()).profile.body.five === true, "Profil verliert die fünf Tage");
+  await p.goto(URL_ + "#ausblick"); await p.click('[data-five="off"]'); check(!(await p.state()).profile.body.five, "Zurück auf 4 Tage geht nicht"); await p.done();
+  // Eigener Plan: nur nach Rückfrage ersetzen, kein Krafttag direkt nach dem anderen
+  p = await open({ profile: profile(body), own: U([it("glat")]) }, "ausblick"); await p.click('[data-five="on"]'); check((await p.state()).own.days[0] === "u1", "Woche ohne Rückfrage ersetzt");
+  await p.click('[data-five="on"]'); check((await p.state()).own.days.join() === "vganza,vlocker,vganzb,vlocker,vganza,,", "Fünf-Tage-Woche falsch"); await p.waitForSelector("#day-0"); check(!(await p.text("#v-plan")).includes("48 Stunden"), "Zu wenig Pause"); await p.done();
+  // Vier von vier Einheiten bleiben auch nach dem Wechsel eine volle Woche
+  const done = ["2026-12-28", "2026-12-29", "2026-12-30", "2027-01-01"].map((d, i) => ({ id: "s" + i, date: d, type: "ALBC"[i], week: 1, day: [0, 1, 2, 4][i], min: 20, reps: { push: 5 } }));
+  p = await open({ profile: { ...auto({ five: true }), start: "2026-12-28" }, sessions: done }, "fortschritt"); check(await p.locator('.badge.on:has-text("Woche komplett")').count() === 1, "Abzeichen geht durch den Wechsel verloren"); await p.done();
+  p = await open({ profile: profile({ weight: 62, height: 170 }), own: U([it("bug")]) }, "ausblick"); t = await p.text("#out-5"); check(!t.includes("kg") && !/NaN|undefined/.test(t), "Abnehmvergleich bei Normalgewicht"); await p.done();
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");
