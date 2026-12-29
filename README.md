@@ -1,6 +1,6 @@
 # PT Drill
 
-Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpergewicht: Boden, Wand, Türrahmen, Arbeitsplatte und ein stabiler Stuhl reichen. Einziges Gerät ist ein X-Bike, das sich im Profil abwählen lässt. Ein Profil (Alter, Gewicht, Größe, Gelenke) und ein Einstufungstest bestimmen den 12-Wochen-Plan. Ein geführter Timer begleitet dich Satz für Satz durch jedes Training. Diagramme, Rekorde, Abzeichen und Wochenserien halten dich dran.
+Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpergewicht: Boden, Wand, Türrahmen, Arbeitsplatte und ein stabiler Stuhl reichen. Dazu kommen, wenn vorhanden, ein X-Bike und eine Kraftstation. Ein Profil (Alter, Gewicht, Größe, Gelenke) und ein Einstufungstest bestimmen den 12-Wochen-Plan. Ein geführter Timer begleitet dich Satz für Satz durch jedes Training. Diagramme, Rekorde, Abzeichen und Wochenserien halten dich dran.
 
 > **Status:** Installierbare Web-App (PWA), funktioniert offline. Die Belastungskurve wird gerade im echten Training getestet.
 
@@ -13,12 +13,15 @@ Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpe
 - **Einstufungstest:** fünf Disziplinen, passend zum Profil. Daraus berechnen sich alle Wiederholungen im Plan. Ändert sich durch das Profil eine Testübung, vergleicht die App alte und neue Werte nicht und plant bis zum nächsten Test mit Einsteigerwerten.
 - **12-Wochen-Plan:** drei Krafteinheiten und eine Ausdauereinheit pro Woche, mit wachsender Last und Entlastungswochen. Übungen laufen im Wechsel (Drücken, Ziehen, Beine), schwere Übungen kommen zuerst, leichte zum Ausklang. Gesteigert wird über Wiederholungen, nicht über immer mehr Sätze.
 - **X-Bike:** Aufwärmen und Ausdauereinheit laufen auf dem Rad, ab Woche 3 jede zweite Woche mit kurzen Intervallen (1 min zügig, 2 min locker). Trag das zulässige Benutzergewicht im Profil ein: Liegt dein Gewicht darüber, plant die App Gehen statt Radeln.
+- **Eigener Plan:** Statt des 12-Wochen-Plans kannst du Einheiten selbst zusammenstellen (Übungen, Sätze, Wiederholungen, Pausen, Satz für Satz oder in Runden) und auf die Wochentage verteilen, ganz ohne Test. Die App warnt bei Übungen, die geschonte Gelenke belasten, und wenn dieselbe Kraftübung an zwei Tagen hintereinander liegt. Knie-Check, Fasten, Kalender und Statistik laufen mit.
+- **Kraftstation:** Brustpresse, Latzug, Butterfly, Trizepsdrücken, Bizeps-Curl und Beinstrecker, ausgelegt auf die Miweba MK500 Pro (14 Platten, 3,72 bis 61,44 kg). Die App merkt sich die Platte pro Übung und bietet eine mehr an, wenn alle Sätze geschafft sind. Die Übungen sind gesperrt, solange dein Gewicht fehlt oder über dem zulässigen Benutzergewicht liegt (voreingestellt 125 kg, es gilt das Typenschild). Ist sie frei, ersetzt der Latzug am Krafttag das Rudern.
+- **Zwei Personen:** Jede Person nutzt die App auf ihrem eigenen Gerät, die Daten sind komplett getrennt.
 - **Gelenkschonende Stufen:** Liegestütze steigen von der Wand über Arbeitsplatte und Stuhl zum Boden. Ab 20 sauberen Wiederholungen im Test geht es eine Stufe hoch, unter 8 eine runter. Ab BMI 30 gibt es Dead Bug, Vogel-Hund im Stehen und erhöhten Unterarmstütz statt Sit-ups und Boden-Plank, dazu Box-Squats und keine Sprünge.
 - **Gewicht und Eiweiß:** Gewichtsverlauf mit 4-Wochen-Trend und ein Tagesziel für Eiweiß zum Antippen. Ziel: 1,6 g pro kg, bei höherem Gewicht auf ein angepasstes Körpergewicht gerechnet.
 - **Fastentracker:** 12:12, 14:10 oder 16:8, abgestimmt auf den Trainingsplan. Details unten.
 - **Workout-Timer:** Übung und Zielzahl Satz für Satz, automatische Pausen mit Countdown-Piepen und deutscher Sprachansage. Die tatsächlich geschafften Wiederholungen trägst du mit +/− ein. Der Timer rechnet mit der Uhrzeit und stimmt deshalb auch nach einer Weile im Hintergrund. Ein laufendes Training übersteht ein Neuladen (bis zu 3 Stunden).
 - **Fortschritt als Diagramme:** Verlauf pro Testdisziplin mit Rekordpunkt, Minuten oder kcal pro Woche, Wiederholungen oder Sekunden pro Einheit für jede deiner Übungen.
-- **Motivation:** Wochenserie (Wochen in Folge mit mindestens 3 Einheiten), 14 Abzeichen, persönliche Rekorde, geschätzte Kalorien, Spruch des Tages, nächstes Abzeichen auf der Startseite, Hinweis nach 4 Tagen Pause.
+- **Motivation:** Wochenserie (Wochen in Folge mit mindestens 3 Einheiten, im eigenen Plan höchstens so viele wie geplant), 14 Abzeichen, persönliche Rekorde, geschätzte Kalorien, Spruch des Tages, nächstes Abzeichen auf der Startseite, Hinweis nach 4 Tagen Pause.
 - **Erinnerung:** Die Trainingstage als Kalenderdatei (.ics) mit Erinnerung 15 Minuten vorher. Der Kalender des Handys erinnert dich zuverlässig, auch wenn die App geschlossen ist. Echte Push-Nachrichten kann eine Web-App ohne Server nicht verlässlich schicken, deshalb dieser Weg.
 - **Übungsbibliothek:** über 20 Übungen mit animierten Figuren, Ausführung, je einer leichteren und einer schwereren Variante. Die Figuren erscheinen auch im Timer.
 - **Flüssige Animationen:** Die Figuren gleiten über Gelenkwinkel von Pose zu Pose, die Knochen behalten also ihre Länge. Hände und Füße, die am Boden, an der Wand oder am Türrahmen liegen, bleiben dort (inverse Kinematik). Kraftübungen laufen im Übungstempo: langsam in die schwere Position, zügig zurück. Bei „Bewegung reduzieren“ im System zeigt die App Standbilder.
@@ -122,6 +125,7 @@ manifest.webmanifest   PWA-Manifest
 fonts/                 Barlow, Barlow Condensed, Saira Stencil One (SIL OFL 1.1)
 icons/                 App-Icons inkl. maskable und Apple Touch Icon
 tests/smoke.mjs        Browsertest: klickt die App auf Handy- und Desktop-Breite durch
+tests/own.mjs          Browsertest: eigener Plan und Kraftstation
 .github/workflows/     Test und Deploy auf GitHub Pages
 ```
 
@@ -140,6 +144,7 @@ Dann `http://localhost:8080` im Browser öffnen. Lokal bleibt die Cache-Version 
 ```bash
 npm install --no-save playwright && npx playwright install chromium
 node tests/smoke.mjs
+node tests/own.mjs   # eigener Plan und Kraftstation
 ```
 
 Der Test läuft mit einer festen Uhr, das Ergebnis hängt also nicht vom Wochentag ab. Er legt ein Profil mit Knieproblem an, macht den Einstufungstest, startet ein Zirkeltraining, füllt den Gelenk-Check aus, lädt die Kalenderdatei und öffnet alle Seiten. Er prüft unter anderem: keine Kniebeugen, Burpees oder Sprünge im Plan, kein seitliches Scrollen und keine JavaScript-Fehler. Danach prüft er einzelne Regeln an anderen Tagen und mit anderen Profilen, zum Beispiel Testwoche, Zeitumstellung, Neustart des Plans, Timer im Hintergrund und Knieschmerz. Mit `SHOTS=ordner` speichert er Screenshots.
@@ -164,7 +169,7 @@ Einmalig nötig: im Repo unter **Settings → Pages → Build and deployment →
 - [x] Erinnerung über Kalenderdatei
 - [x] Automatischer Test vor jedem Deploy
 - [ ] Belastungskurve nach den Testwochen anpassen
-- [ ] Trainingstage frei wählbar
+- [x] Eigener Plan mit freien Trainingstagen, Kraftstation
 - [ ] Optional: Sync zwischen Geräten
 
 ## Lizenzen
