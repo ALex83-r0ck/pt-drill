@@ -107,8 +107,37 @@ async function knee() {
   const o = (await p.state()).own; check(!o.units.length && o.days.every(d => d === null), "Löschen lässt Tage zurück"); await p.done();
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee()]);
+// Früher gefundene Fehler
+async function regress() {
+  const own = U([it("bug")]);
+  let p = await open({ own }); // nur das Gewicht eingetragen: Profil ist noch nicht fertig
+  await p.fill("[data-wform] input", "70"); await p.click("[data-wform] button");
+  check((await p.text("#v-heute")).includes("Profil fehlt noch"), "Profilhinweis verschwindet zu früh"); await p.done();
+  // Vier Wochen Serie, danach drei Wochen Pause: Abzeichen bleibt
+  const sessions = ["2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"].flatMap((m, w) => [0, 1, 2].map(d => ({ id: `s${w}${d}`, date: `${m.slice(0, 8)}${String(+m.slice(8) + (m === "2026-11-30" ? 0 : d)).padStart(2, "0")}`, type: "A", week: 1, day: d, min: 20, reps: { bug: 10 } })));
+  p = await open({ sessions }, "fortschritt");
+  check(await p.locator('.badge.on:has-text("Vier Wochen")').count() === 1, "Abzeichen verschwindet nach einer Pause"); await p.done();
+  // Bibliothek: nur sichtbare Figuren laufen
+  p = await open(null, "uebungen"); await p.waitForTimeout(200);
+  const paused = () => p.evaluate(() => [...document.querySelectorAll("#libl .pic svg")].map(s => s.animationsPaused()));
+  let a = await paused(); check(!a[0] && a.at(-1) && a.filter(x => !x).length < 12, "Unsichtbare Figuren laufen");
+  await p.evaluate(() => scrollTo(0, 1e6)); await p.waitForTimeout(200); a = await paused(); check(a[0] && !a.at(-1), "Sichtbare Figur steht"); await p.done();
+  // Karte und gestartetes Training müssen gleich sein (Dienstag, Woche 3, eigener Plan)
+  const plan = { ...profile({ weight: 80, height: 180 }), start: "2026-12-15", updated: "2026-12-15", base: { push: 22, pull: 8, sit: 40, plank: 60, burp: 30 } };
+  for (const on of [true, false]) {
+    p = await open({ profile: { ...plan, start: "2026-12-21" }, own: { ...own, on } }, "training", 1366);
+    await p.clock.setFixedTime(new Date(2027, 0, 5, 18)); await p.reload(); await p.waitForTimeout(100);
+    const card = (await p.locator("#v-training").textContent()).includes("Zügig treten"); await p.click('[data-start="L"]');
+    const run = (await p.locator("#v-training").textContent()).includes("Zügig treten");
+    check(card === run && run === !on, `Intervalle: Karte ${card}, Training ${run}, eigener Plan ${on}`); await p.done();
+  }
+  // Alte Trainingszeit wird übernommen
+  p = await open({ sessions: [] }); await p.evaluate(() => localStorage.setItem("drill-ics", "06:30")); await p.reload(); await p.waitForTimeout(100);
+  check((await p.state()).fast.time === "06:30" && await p.evaluate(() => localStorage.getItem("drill-ics")) === null, "Alte Uhrzeit verloren"); await p.done();
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");
