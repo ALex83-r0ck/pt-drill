@@ -25,6 +25,7 @@ Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpe
 - **Erinnerung:** Die Trainingstage als Kalenderdatei (.ics) mit Erinnerung 15 Minuten vorher. Der Kalender des Handys erinnert dich zuverlässig, auch wenn die App geschlossen ist. Echte Push-Nachrichten kann eine Web-App ohne Server nicht verlässlich schicken, deshalb dieser Weg.
 - **Übungsbibliothek:** über 20 Übungen mit animierten Figuren, Ausführung, je einer leichteren und einer schwereren Variante. Die Figuren erscheinen auch im Timer.
 - **Flüssige Animationen:** Die Figuren gleiten über Gelenkwinkel von Pose zu Pose, die Knochen behalten also ihre Länge. Hände und Füße, die am Boden, an der Wand oder am Türrahmen liegen, bleiben dort (inverse Kinematik). Kraftübungen laufen im Übungstempo: langsam in die schwere Position, zügig zurück. Bei „Bewegung reduzieren“ im System zeigt die App Standbilder.
+- **Hell oder dunkel:** Standard ist eine helle, warme Ansicht. Die dunkle lässt sich im Profil einschalten, getrennt für jedes Gerät.
 - **Offline und installierbar:** Als App auf den Homescreen legen, ohne App Store. Funktioniert ohne Netz.
 - **Backup:** Daten als JSON-Datei herunterladen und wieder laden, auch auf einem anderen Gerät.
 
