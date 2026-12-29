@@ -14,6 +14,7 @@ Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpe
 - **12-Wochen-Plan:** drei Krafteinheiten und eine Ausdauereinheit pro Woche, mit wachsender Last und Entlastungswochen. Übungen laufen im Wechsel (Drücken, Ziehen, Beine), schwere Übungen kommen zuerst, leichte zum Ausklang. Gesteigert wird über Wiederholungen, nicht über immer mehr Sätze.
 - **X-Bike:** Aufwärmen und Ausdauereinheit laufen auf dem Rad, ab Woche 3 jede zweite Woche mit kurzen Intervallen (1 min zügig, 2 min locker). Trag das zulässige Benutzergewicht im Profil ein: Liegt dein Gewicht darüber, plant die App Gehen statt Radeln.
 - **Eigener Plan:** Statt des 12-Wochen-Plans kannst du Einheiten selbst zusammenstellen (Übungen, Sätze, Wiederholungen, Pausen, Satz für Satz oder in Runden) und auf die Wochentage verteilen, ganz ohne Test. Die App warnt bei Übungen, die geschonte Gelenke belasten, und wenn dieselbe Kraftübung an zwei Tagen hintereinander liegt. Knie-Check, Fasten, Kalender und Statistik laufen mit.
+- **Steigerung im eigenen Plan:** Sind alle Sätze einer Übung voll geschafft, bietet die App nach dem Training etwas mehr an (Wiederholungen, Sekunden oder Minuten). Ab 20 Wiederholungen kommt bei Liegestützen die nächste Stufe, sonst ein Hinweis auf die schwerere Variante. Du entscheidest per Tipp. Meldet das Knie Beschwerden, gibt es für die Beine kein Angebot.
 - **Kraftstation:** Brustpresse, Latzug, Butterfly, Trizepsdrücken, Bizeps-Curl und Beinstrecker, ausgelegt auf die Miweba MK500 Pro (14 Platten, 3,72 bis 61,44 kg). Die App merkt sich die Platte pro Übung und bietet eine mehr an, wenn alle Sätze geschafft sind. Die Übungen sind gesperrt, solange dein Gewicht fehlt oder über dem zulässigen Benutzergewicht liegt (voreingestellt 125 kg, es gilt das Typenschild). Ist sie frei, ersetzt der Latzug am Krafttag das Rudern.
 - **Zwei Personen:** Jede Person nutzt die App auf ihrem eigenen Gerät, die Daten sind komplett getrennt.
 - **Gelenkschonende Stufen:** Liegestütze steigen von der Wand über Arbeitsplatte und Stuhl zum Boden. Ab 20 sauberen Wiederholungen im Test geht es eine Stufe hoch, unter 8 eine runter. Ab BMI 30 gibt es Dead Bug, Vogel-Hund im Stehen und erhöhten Unterarmstütz statt Sit-ups und Boden-Plank, dazu Box-Squats und keine Sprünge.
@@ -27,7 +28,7 @@ Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpe
 - **Flüssige Animationen:** Die Figuren gleiten über Gelenkwinkel von Pose zu Pose, die Knochen behalten also ihre Länge. Hände und Füße, die am Boden, an der Wand oder am Türrahmen liegen, bleiben dort (inverse Kinematik). Kraftübungen laufen im Übungstempo: langsam in die schwere Position, zügig zurück. Bei „Bewegung reduzieren“ im System zeigt die App Standbilder.
 - **Hell oder dunkel:** Standard ist eine helle, warme Ansicht. Die dunkle lässt sich im Profil einschalten, getrennt für jedes Gerät.
 - **Offline und installierbar:** Als App auf den Homescreen legen, ohne App Store. Funktioniert ohne Netz.
-- **Backup:** Daten als JSON-Datei herunterladen und wieder laden, auch auf einem anderen Gerät.
+- **Backup:** Daten als JSON-Datei herunterladen und wieder laden, auch auf einem anderen Gerät. Die App erinnert nach zwei Wochen Training an das erste und danach alle vier Wochen an ein neues, wenn es Neues zu sichern gibt.
 
 ### Einstufungstest
 

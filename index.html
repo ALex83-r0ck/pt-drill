@@ -698,6 +698,21 @@ function unitSteps(u,pl=0){
  if(it.some(x=>!CARDIO[x.e]))st.unshift(warmStep(pl));
  return st;
 }
+/* Steigerung im eigenen Plan: nächster Schritt für eine Übung, deren Sätze alle voll geschafft sind.
+   Bis 20 Wdh., 60 s oder 45 min mehr davon, danach die nächste Liegestütz-Stufe oder ein Hinweis auf die schwerere Variante. */
+function nextStep(x,u){
+ const cap=CARDIO[x.e]?2700:TIMED[x.e]?60:20,add=CARDIO[x.e]?120:TIMED[x.e]?5:x.v<10?1:2;
+ if(x.v<cap)return {e:x.e,to:x.e,v:Math.min(cap,x.v+add)};
+ const i=PUSH.indexOf(x.e),n=i>=0?PUSH[i+1]:null;
+ return n&&!exRisk(n)&&!u.items.some(y=>y.e===n)?{e:x.e,to:n,v:8}:{e:x.e,tip:EX[x.e].hard};
+}
+function stepsUp(a){
+ const u=unit(a.unit);if(!u)return [];
+ return u.items.filter((x,i)=>!GYM[x.e]&&u.items.findIndex(y=>y.e===x.e)===i).filter(x=>{
+  const d=a.done.filter(y=>y.e===x.e&&!y.warm),st=a.steps.filter(y=>y.e===x.e&&!y.warm);
+  return st.length&&d.length===st.length&&d.every(y=>y.ok)&&st.every(y=>(y.r||y.t)===x.v)}).map(x=>nextStep(x,u)); // bei Knieschmerz verkürzte Sätze zählen nicht
+}
+const stepTxt=n=>`${n.to!==n.e?EX[n.to].n+": ":""}${CARDIO[n.to]?Math.round(n.v/60)+" min":TIMED[n.to]?n.v+" s":n.v+(SIDE[n.to]?" pro Seite":" Wdh.")}`;
 // Einheiten pro Woche für die Serie: 3, im eigenen Plan nicht mehr als geplant
 const goalN=()=>ownOn()?Math.min(3,own().days.filter(unit).length)||3:3;
 // Dieselbe Kraftübung an zwei Tagen hintereinander: Der Muskel bekommt keine Pause
@@ -963,7 +978,7 @@ function ownHeute(){
  :`<p>In dieser Einheit ist gerade keine Übung möglich.</p><button class="hot big" data-edit="${u.id}">Einheit bearbeiten</button>`}
  ${u?unitWarn(u):""}${u?.items.some(x=>x.e==="bike")||st.some(x=>x.e==="bike")?bikeWarn():""}${pl>=3&&u?`<p class="warn">Knie zuletzt ${pl>=6?"schmerzhaft: Beinübungen sind heute gestrichen. Hält das an, lass es ärztlich abklären.":"spürbar: Die Beinübungen sind heute 30 % leichter."}</p>`:""}
  <p class="quote">„${spruch()}“</p></div>
- <div class="stack">${!body().height?`<div class="card"><h3>Profil fehlt noch</h3><p class="mute">Mit Gewicht und Gelenken warnt die App vor unpassenden Übungen und schaltet die Kraftstation frei.</p><button data-go="profil">Profil anlegen</button></div>`:""}
+ <div class="stack">${backupCard()}${!body().height?`<div class="card"><h3>Profil fehlt noch</h3><p class="mute">Mit Gewicht und Gelenken warnt die App vor unpassenden Übungen und schaltet die Kraftstation frei.</p><button data-go="profil">Profil anlegen</button></div>`:""}
  <div class="card"><div class="row sp"><h3>Diese Woche</h3><button class="ghost" data-go="plan" style="min-height:36px">Plan ändern</button></div>
  <div class="week">${DN.map((n,k)=>`<div class="day ${k===i?"today":""} ${did(k)?"done":""} ${ownAt(k)?"":"rest"}">${n} ${pad(dt(k).getDate())}.<b style="overflow:hidden">${ownAt(k)?esc(ownAt(k).name.length>6?ownAt(k).name.slice(0,4).trim()+".":ownAt(k).name):"Ruhe"}</b>${did(k)?"✓":"&nbsp;"}</div>`).join("")}</div></div>
  ${badgeCard()}${healthCard()}${fastCard()}</div></div>`;
@@ -1059,7 +1074,7 @@ function vHeute(){
  ${!done&&t!=="R"&&daysSince()>=4?`<p class="warn">Letzte Einheit vor ${daysSince()} Tagen. Schön, wenn du heute wieder einsteigst.</p>`:""}
  <p class="quote">„${spruch()}“</p>
  </div>
- <div class="stack"><div class="card"><div class="row sp"><h3>Diese Woche</h3><span class="note">${dn} von ${pl} Einheiten</span></div>
+ <div class="stack">${backupCard()}<div class="card"><div class="row sp"><h3>Diese Woche</h3><span class="note">${dn} von ${pl} Einheiten</span></div>
  <div class="week">${DN.map((n,i)=>{const s=slotOf(w,i),dd=new Date(mon);dd.setDate(mon.getDate()+i);return `<div class="day ${i===d?"today":""} ${doneKey(w,i)?"done":""} ${s==="R"?"rest":""}">${n} ${pad(dd.getDate())}.<b>${SHORT[s]}</b>${doneKey(w,i)?"✓":"&nbsp;"}</div>`}).join("")}</div></div>${badgeCard()}${healthCard()}${fastCard()}
  <div class="card"><div class="row sp"><h3>Deine Basis</h3><span class="row"><button class="ghost" data-go="profil" style="min-height:36px">Profil</button><button class="ghost" data-go="test" style="min-height:36px">Neu testen</button></span></div>
  <div class="stats">${TESTS.map(([k,,,e])=>`<div class="stat"><b>${old.includes(k)?"–":b[k]+(k==="plank"?" s":"")}</b><span>${EX[e].n}</span></div>`).join("")}</div>
@@ -1109,7 +1124,7 @@ function prep(){
 }
 function next(){
  const a=ui.active,s=a.steps[a.i];
- a.done.push({e:s.e,warm:s.warm,...(GYM[s.e]?{pin:pinOf(s.e),ok:a.adj>=s.r}:{}),r:s.r?a.adj:0,t:s.t?s.t-Math.max(a.left,0):0});
+ a.done.push({e:s.e,warm:s.warm,...(GYM[s.e]?{pin:pinOf(s.e)}:{}),ok:s.r?a.adj>=s.r:a.left<=0,r:s.r?a.adj:0,t:s.t?s.t-Math.max(a.left,0):0});
  stopTick();a.paused=false;
  if(a.i>=a.steps.length-1)return finish();
  if(s.rest>0){a.phase="rest";a.left=s.rest;say(`Pause ${s.rest} Sekunden`);run()}else{a.i++;prep();if(a.steps[a.i].auto)run()}
@@ -1139,10 +1154,17 @@ function finish(){
  if(Object.keys(pins).length)doc.pin=pins;
  // Eine Platte mehr nur anbieten, wenn alle geplanten Sätze mit dem heutigen Gewicht voll geschafft sind
  for(const e in pins){const d=a.done.filter(x=>x.e===e);if(pinOf(e)<14&&d.length===a.steps.filter(s=>s.e===e).length&&d.every(x=>x.ok&&x.pin===pinOf(e)))up.push(e)}
- S.sessions.push(doc);ui.active={finished:doc,up,nb:[...earned()].filter(x=>!before.has(x))};say("Training beendet. Gut gemacht.");
+ S.sessions.push(doc);ui.active={finished:doc,up,more:stepsUp(a),nb:[...earned()].filter(x=>!before.has(x))};say("Training beendet. Gut gemacht.");
  save();saveActive();render();
 }
 
+function upCard(a){
+ const ok=e=>!(a.finished.pain>=3&&LEG_EX.includes(e)),up=(a.up||[]).filter(ok),mo=(a.more||[]).filter(n=>ok(n.e));if(!up.length&&!mo.length)return "";
+ const row=(e,x)=>`<div class="row sp" style="margin-top:8px;flex-wrap:nowrap;text-align:left"><span>${EX[e].n}</span>${x}</div>`;
+ return `<div class="card" style="max-width:640px;margin:0 auto;width:100%"><h3>Alle Sätze geschafft</h3><p class="note">War es noch sauber und leicht? Dann tipp an, was nächstes Mal mehr werden soll. Sonst lass es, wie es ist.</p>${up.map(e=>row(e,`<button data-up="${e}">${pinTxt(pinOf(e)+1)}</button>`)).join("")}${mo.map(n=>row(n.e,n.tip?`<span class="note" style="text-align:right">Schwerer: ${n.tip}</span>`:`<button data-more="${n.e}">${stepTxt(n)}</button>`)).join("")}</div>`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-more]");if(!b)return;const a=ui.active,n=a?.more?.find(x=>x.e===b.dataset.more),u=unit(a?.finished?.unit);if(!n||!u)return;
+ u.items.forEach(x=>{if(x.e===n.e){x.e=n.to;x.v=n.v}});a.more=a.more.filter(x=>x!==n);save();notify(`Nächstes Mal ${EX[n.to].n}: ${stepTxt({...n,e:n.to})}.`);vTraining()});
 const pinCtl=e=>`<div class="adj"><button data-pin="-1" data-e="${e}" aria-label="Eine Platte weniger">−</button><output style="font-size:20px;min-width:170px" aria-label="Gewicht">${pinTxt(pinOf(e))}</output><button data-pin="1" data-e="${e}" aria-label="Eine Platte mehr">+</button></div>${S.pins?.[e]?"":'<p class="note" style="text-align:center;margin:0">Neu für dich: Taste dich von leicht nach schwer. Passend ist ein Gewicht, bei dem am Ende noch 2 bis 3 saubere Wiederholungen gingen.</p>'}`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-pin],[data-up]");if(!b)return;const x=b.dataset.e||b.dataset.up,a=ui.active;
  S.pins={...S.pins,[x]:Math.max(1,Math.min(14,pinOf(x)+(b.dataset.up?1:+b.dataset.pin)))};
@@ -1155,7 +1177,7 @@ function vTraining(){
  <div class="tiles" style="max-width:640px;margin:0 auto;width:100%"><div class="tile"><b>${f.min}</b><span>Minuten</span></div><div class="tile"><b>${f.kcal??0}</b><span>kcal (geschätzt)</span></div>${Object.entries(f.reps).map(([k,v])=>`<div class="tile"><b>${TIMED[k]?(v>=120?Math.round(v/60):v):v}</b><span>${EX[k].n}${TIMED[k]?(v>=120?" · min":" · s"):""}</span></div>`).join("")}</div>
  ${(a.nb||[]).length?`<div class="badges" style="max-width:640px;margin:0 auto;width:100%">${BADGES.filter(b=>a.nb.includes(b[0])).map(([,n,d])=>`<div class="badge on">${CHEV}<b>${n}</b><span>${d}</span><small>neu freigeschaltet</small></div>`).join("")}</div>`:""}
  ${streak()?`<p class="mute">Serie: ${streak()} ${streak()===1?"Woche":"Wochen"} in Folge mit mindestens ${goalN()} ${goalN()===1?"Einheit":"Einheiten"}.</p>`:`<p class="mute">Noch ${Math.max(0,goalN()-S.sessions.filter(s=>wkey(s.date)===ymd(monday(new Date()))).length)} Einheiten diese Woche bis zur Wochenserie.</p>`}
- ${(a.up||[]).length?`<div class="card" style="max-width:640px;margin:0 auto;width:100%"><h3>Alle Sätze geschafft</h3><p class="note">War es noch sauber und leicht? Dann nächstes Mal eine Platte mehr. Sonst bleib beim Gewicht.</p>${a.up.map(e=>`<div class="row sp" style="margin-top:8px"><span>${EX[e].n}</span><button data-up="${e}">${pinTxt(pinOf(e)+1)}</button></div>`).join("")}</div>`:""}
+ ${upCard(a)}
  ${hasJ("knie")?`<div class="card" style="max-width:640px;margin:0 auto;width:100%"><h3>Knie-Check</h3><p class="note">Wie fühlt sich dein Knie jetzt an? Davon hängen die Beinübungen der nächsten Einheit ab.</p>
   <div class="seg3" role="group" aria-label="Knie-Check">${PAIN.map(([v,n,d])=>`<button data-pain="${v}" class="${f.pain===v?"on":""}" aria-pressed="${f.pain===v}"><b>${n}</b><small>${d}</small></button>`).join("")}</div></div>`:""}
  ${fastOn()&&hard(f.type)?`<p class="mute">${S.fast.cur?"Du fastest noch. Nach Krafttraining lieber jetzt essen, am besten eiweißreich.":`Jetzt eiweißreich essen, dein Fenster ist bis ${hm(windowOf(f.type).to)} Uhr offen.`}</p>`:""}
@@ -1354,7 +1376,7 @@ function vFort(){
  <div class="top2" style="margin-top:16px"><div class="card"><h3>Rekorde</h3><ul class="list">${TESTS.map(([k,n,,e])=>`<li><span>${EX[e].n} <span class="note">Test</span></span><b>${bt[k]||"–"}${bt[k]&&k==="plank"?" s":""}</b></li>`).join("")}${xs.map(k=>`<li><span>${nameOf(k)} <span class="note">in einer Einheit, ${fmt(bestS[k].d)}</span></span><b>${bestS[k].v}${unitOf(k)}</b></li>`).join("")}</ul></div>
  <div class="card"><h3>Letzte Einheiten</h3>${S.sessions.length?`<ul class="list">${[...S.sessions].sort((a,b)=>b.id.localeCompare(a.id)).slice(0,12).map(s=>`<li><span>${fmt(s.date)} · ${esc(nameT(s))}${s.week?` · W${s.week}`:""}</span><span class="row"><b>${s.min} min · ${kcalOf(s)} kcal</b><button class="x" data-del="${esc(s.id)}" aria-label="Einheit vom ${fmt(s.date)} löschen">×</button></span></li>`).join("")}</ul>`:'<p class="mute">Noch keine Einheit absolviert.</p>'}</div></div>
  <div class="card" style="margin-top:16px"><h3>Alle Tests</h3><div class="scroll"><table><thead><tr><th>Datum</th>${TESTS.map(([,,,e])=>`<th>${EX[e].n}</th>`).join("")}</tr></thead><tbody>${T.slice().reverse().map(t=>`<tr><td>${fmt(t.date)}</td>${TESTS.map(([k])=>`<td>${Number(t[k])||0}${testVal(t,k)==null&&known(t.ex?.[k])?`<br><span class="note">${nameOf(t.ex[k])}</span>`:""}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>
- <div class="card" style="margin-top:16px"><h3>Daten sichern</h3><p class="mute">Deine Daten liegen nur im Speicher dieses Browsers. Lade regelmäßig ein Backup herunter, damit kannst du auch auf ein anderes Gerät umziehen.</p>
+ <div class="card" style="margin-top:16px"><h3>Daten sichern</h3><p class="mute">Deine Daten liegen nur im Speicher dieses Browsers. ${bak().date?`Letztes Backup: ${fmt(bak().date)}`:"Noch kein Backup"}. Damit kannst du auch auf ein anderes Gerät umziehen.</p>
  <div class="row"><button id="exp">Backup herunterladen</button><label class="btn" for="imp">Backup laden<input type="file" id="imp" accept="application/json,.json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
  <p id="impmsg" class="note" role="status"></p></div>`;
  drawCharts();
@@ -1480,11 +1502,28 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{if(e.target.id==="wsel"){ui.view=+e.target.value;vPlan()}if(e.target.id==="imp"&&e.target.files[0])importData(e.target.files[0])});
 
-/* ---------- Backup ---------- */
-function exportData(){
+/* ---------- Backup ----------
+   drill-backup={date,later}: letztes Backup und "Später" gelten nur für dieses Gerät, deshalb nicht in S */
+const LSB="drill-backup",bak=()=>read(LSB)||{};
+function setBak(x){try{localStorage.setItem(LSB,JSON.stringify({...bak(),...x}))}catch(e){}}
+// Zum ersten Mal nach 2 Wochen Training, danach alle 4 Wochen, aber nur wenn es Neues zu sichern gibt
+function backupDue(){
+ const t=ymd(new Date()),{date,later}=bak(),ds=S.sessions.map(s=>s.date).sort();
+ if(ds.length<3||later>t)return false;
+ return date?days(date,t)>=28&&ds[ds.length-1]>=date:days(ds[0],t)>=14;
+}
+const backupCard=()=>backupDue()?`<div class="card" id="bakcard"><h3>Zeit für ein Backup</h3><p class="mute">${bak().date?`Dein letztes ist vom ${fmt(bak().date)}`:"Du hast noch keins"}. Deine Daten liegen nur auf diesem Gerät. Geht es verloren, ist ohne Backup alles weg.</p><div class="row"><button data-bak="now">Jetzt sichern</button><button class="ghost" data-bak="later">In einer Woche</button></div></div>`:"";
+document.addEventListener("click",e=>{const b=e.target.closest("[data-bak]");if(!b)return;
+ if(b.dataset.bak==="now")return exportData();
+ const d=new Date();d.setDate(d.getDate()+7);setBak({later:ymd(d)});render()});
+async function exportData(){
  const blob=new Blob([JSON.stringify({app:"pt-drill",v:1,exported:new Date().toISOString(),profile:S.profile,tests:S.tests,sessions:S.sessions,fast:S.fast,weights:S.weights,protein:S.protein,own:S.own,pins:S.pins},null,1)],{type:"application/json"});
- const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`pt-drill-backup-${ymd(new Date())}.json`;
- document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ const name=`pt-drill-backup-${ymd(new Date())}.json`,file=new File([blob],name,{type:blob.type}),ok=()=>{setBak({date:ymd(new Date()),later:null});render();notify("Backup erstellt. Bewahr die Datei am besten auch außerhalb dieses Geräts auf.")};
+ // Am Handy, wenn möglich, über "Teilen": so landet die Datei gleich in der Cloud oder bei den Dateien
+ if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[file]})){
+  try{await navigator.share({files:[file]});return ok()}catch(e){if(e.name==="AbortError")return}}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);ok();
 }
 const isDate=x=>typeof x==="string"&&/^\d{4}-\d\d-\d\d$/.test(x);
 const num=(x,max=99999)=>Math.max(0,Math.min(max,Math.round(Number(x)||0)));
@@ -1520,7 +1559,7 @@ async function importData(f){
  S.pins={...cleanPins(d.pins),...S.pins};
  const wd=new Set(weights().map(x=>x.date));(Array.isArray(d.weights)?d.weights:[]).forEach(x=>{const kg=Math.round(Number(x?.kg)*10)/10;if(isDate(x?.date)&&!wd.has(x.date)&&kg>=30&&kg<=300)addWeight(kg,x.date)});
  for(const k in d.protein||{})if(isDate(k)&&!S.protein[k])S.protein[k]=num(d.protein[k],500);
- refreshTests();stamp();save();
+ refreshTests();stamp();save();if(!bak().date)setBak({date:ymd(new Date())}); // der Stand kommt gerade aus einem Backup
  render();
  const m=$("impmsg");if(m)m.textContent=`Importiert: ${nt.length} Tests, ${ns.length} Einheiten${newP?", Profil übernommen":""}${newO&&ow.units.length?", eigener Plan übernommen":""}. Bereits vorhandene Einträge wurden übersprungen.`;
 }

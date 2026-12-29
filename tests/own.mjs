@@ -107,6 +107,37 @@ async function knee() {
   const o = (await p.state()).own; check(!o.units.length && o.days.every(d => d === null), "Löschen lässt Tage zurück"); await p.done();
 }
 
+// Steigerung ohne Gerät, auch über das Ende einer Stufe hinaus
+async function progress() {
+  const go = async (items, body, miss) => {
+    const p = await open({ profile: profile({ weight: 70, height: 168, bike: false, ...body }), own: U(items) });
+    await p.click('[data-start="u1"]'); await p.click("#done");
+    for (let i = 0; !(await p.locator("#v-training >> text=Einheit abgeschlossen").count()); i++) {
+      if (await p.locator("#go").count()) { await p.click("#go"); await p.clock.fastForward(61_000); await p.waitForTimeout(350); }
+      else { if (i === miss) await p.click("#minus"); await p.click("#done"); }
+    }
+    return p;
+  };
+  let p = await go([it("bug", 1), it("wpush", 1, 20), it("plank", 1, 30), it("slr", 1, 20), it("sbird", 1)], {}, 4);
+  const btn = await p.locator("[data-more]").evaluateAll(b => b.map(x => `${x.dataset.more}:${x.textContent}`));
+  check(btn.join("|") === "bug:12 Wdh.|wpush:Liegestütze an der Arbeitsplatte: 8 Wdh.|plank:35 s", "Steigerung falsch: " + btn.join("|"));
+  check((await p.text("#v-training")).includes("Schwerer: 3 Sekunden halten"), "Hinweis am oberen Ende fehlt"); await p.shot("steigerung");
+  await p.click('[data-more="bug"]'); await p.click('[data-more="wpush"]');
+  const x = (await p.state()).own.units[0].items; check(x[0].v === 12 && x[1].e === "cntpush" && x[1].v === 8 && x[2].v === 30, "Steigerung nicht gespeichert: " + JSON.stringify(x)); await p.done();
+  p = await go([it("boxsq", 1), it("bug", 1)], { joints: ["knie"] }); check(await p.locator("[data-more]").count() === 2, "Beine ohne Schmerz");
+  await p.click('[data-pain="4"]'); check(await p.locator('[data-more="boxsq"]').count() === 0 && await p.locator('[data-more="bug"]').count() === 1, "Mehr Beinarbeit trotz Knieschmerz"); await p.done();
+}
+// Erinnerung kommt, lässt sich verschieben und verschwindet nach dem Sichern
+async function backup() {
+  const s = (...d) => d.map((date, i) => ({ id: "s" + (i + 1), date, type: "U", week: 0, day: 0, min: 20, reps: { bug: 10 } })), own = U([it("bug")]);
+  const card = p => p.locator("#bakcard").count();
+  let p = await open({ own, sessions: s("2026-12-28", "2026-12-30", "2027-01-02") }); check(!await card(p), "Backup-Hinweis zu früh"); await p.done();
+  p = await open({ own, sessions: s("2026-12-10", "2026-12-30", "2027-01-02") }); check(await card(p) === 1, "Backup-Hinweis fehlt"); await p.shot("backup");
+  await p.click('[data-bak="later"]'); check(!await card(p), "Später wirkt nicht");
+  await p.clock.setFixedTime(new Date(2027, 0, 11, 18)); await p.reload(); await p.waitForTimeout(100); check(await card(p) === 1, "Hinweis kommt nicht wieder");
+  await Promise.all([p.waitForEvent("download"), p.click('[data-bak="now"]')]); await p.waitForTimeout(100); check(!await card(p), "Hinweis bleibt nach dem Backup");
+  await p.clock.setFixedTime(new Date(2027, 2, 1, 18)); await p.reload(); await p.waitForTimeout(100); check(!await card(p), "Hinweis ohne neue Einheiten"); await p.done();
+}
 // Früher gefundene Fehler
 async function regress() {
   const own = U([it("bug")]);
@@ -136,8 +167,8 @@ async function regress() {
   check((await p.state()).fast.time === "06:30" && await p.evaluate(() => localStorage.getItem("drill-ics")) === null, "Alte Uhrzeit verloren"); await p.done();
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress()]);
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");
