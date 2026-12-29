@@ -166,10 +166,9 @@ async function regress() {
   p = await open({ sessions }, "fortschritt");
   check(await p.locator('.badge.on:has-text("Vier Wochen")').count() === 1, "Abzeichen verschwindet nach einer Pause"); await p.done();
   // Bibliothek: nur sichtbare Figuren laufen
-  p = await open(null, "uebungen"); await p.waitForTimeout(200);
-  const paused = () => p.evaluate(() => [...document.querySelectorAll("#libl .pic svg")].map(s => s.animationsPaused()));
-  let a = await paused(); check(!a[0] && a.at(-1) && a.filter(x => !x).length < 12, "Unsichtbare Figuren laufen");
-  await p.evaluate(() => scrollTo(0, 1e6)); await p.waitForTimeout(200); a = await paused(); check(a[0] && !a.at(-1), "Sichtbare Figur steht"); await p.done();
+  p = await open(null, "uebungen");
+  const run = (first, msg) => p.waitForFunction(first => { const a = [...document.querySelectorAll("#libl .pic svg")].map(s => s.animationsPaused()); return a[0] === !first && a.at(-1) === first && a.filter(x => !x).length < 12; }, first, { polling: 100 }).catch(() => { throw new Error(msg); });
+  await run(true, "Unsichtbare Figuren laufen"); await p.evaluate(() => scrollTo(0, 1e6)); await run(false, "Sichtbare Figur steht"); await p.done();
   // Karte und gestartetes Training müssen gleich sein (Dienstag, Woche 3, eigener Plan)
   const plan = { ...profile({ weight: 80, height: 180 }), start: "2026-12-15", updated: "2026-12-15", base: { push: 22, pull: 8, sit: 40, plank: 60, burp: 30 } };
   for (const on of [true, false]) {
