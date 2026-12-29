@@ -184,8 +184,46 @@ async function regress() {
   check((await p.state()).fast.time === "06:30" && await p.evaluate(() => localStorage.getItem("drill-ics")) === null, "Alte Uhrzeit verloren"); await p.done();
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym()]);
+// Kurzprogramm, Startphase und Ausblick
+async function outlook() {
+  const S = (id, date, x = {}) => ({ id: "s" + id, date, type: "U", week: 0, day: 0, unit: "u1", name: "O", min: 20, reps: { glat: 30 }, pin: { glat: 5 }, ...x });
+  const heavy = { weight: 120, height: 180, gym: true, joints: ["knie"] }, own = U([it("glat")]);
+  let p = await open({ profile: profile(heavy), own });
+  check((await p.text("#startcard")).includes("Dein Start"), "Startkarte fehlt vor der ersten Einheit");
+  await p.click('[data-start="K"]'); let t = await p.locator("#v-training").textContent();
+  check(t.includes("Kurz und locker") === false && t.includes("Glute Bridge") && !/Kniebeugen|Box-Squats/.test(t), "Kurzprogramm passt nicht zum Knie");
+  await p.click("#done"); while (await p.locator("#done,#skip").count()) await p.locator("#done,#skip").first().click();
+  t = await p.text("#v-training"); check(t.includes("Kurz, aber gemacht"), "Abschluss fehlt"); await p.click('[data-pain="7"]');
+  const s = (await p.state()).sessions; check(s.length === 1 && s[0].type === "K" && s[0].kcal >= 0, "Kurzprogramm falsch gespeichert");
+  await p.click("text=Fertig"); await p.waitForSelector("#startcard");
+  t = await p.text("#startcard"); check(t.includes("Startwoche 1 von 4") && t.includes("1 von 1"), "Startwoche falsch: " + t);
+  check(await p.locator('#v-heute [data-start="K"]').count() === 0, "Kurzprogramm wird nach dem Training noch angeboten"); await p.shot("start");
+  await p.goto(URL_ + "#training"); check(!/Glute Bridge/.test(await p.locator('.card:has([data-start="K"])').textContent()), "Beine im Kurzprogramm trotz Knieschmerz");
+  await p.goto(URL_ + "#ausblick"); await p.waitForTimeout(100); t = await p.text("#v-ausblick");
+  check(t.includes("4 bis 10 kg weniger") && t.includes("110 bis 116") && t.includes("bis zu 16 kg") && t.includes("nur ein Tag"), "Gewichtsspanne falsch: " + t); await p.shot("ausblick");
+  const f = p.waitForEvent("download"); await p.goto(URL_ + "#fortschritt"); await p.click("#exp"); check(JSON.parse(await readFile(await (await f).path(), "utf8")).sessions[0].type === "K", "Backup ohne Kurzprogramm"); await p.done();
+  // Freitag angefangen: Montag ist noch Startwoche 1. Nach vier Wochen ist die Karte weg
+  for (const [d, want] of [["2027-01-01", "1 von 4"], ["2026-12-31", "2 von 4"], ["2026-12-14", "4 von 4"], ["2026-12-07", ""]]) {
+    p = await open({ profile: profile(heavy), own, sessions: [S(1, d)] });
+    check(want ? (await p.text("#startcard")).includes("Startwoche " + want) : await p.locator("#startcard").count() === 0, `Start am ${d}: ${want || "keine Karte"} erwartet`); await p.done();
+  }
+  const out = async (body, x = {}) => { const q = await open({ profile: profile(body), own, ...x }, "ausblick"); const r = await q.text("#v-ausblick"); check(!/undefined|NaN|Infinity/.test(r), "Ausblick kaputt: " + r); await q.done(); return r; };
+  check((await out({ weight: 65, height: 170 })).includes("muss nicht runter"), "Abnehmprognose bei Normalgewicht");
+  check((await out({ weight: 74, height: 170 })).includes("72 bis"), "Prognose unter BMI 25");
+  check((await out({ weight: 100, height: 170, age: 16 })).includes("Unter 18"), "Abnehmprognose unter 18");
+  check((await out({})).includes("Profil öffnen"), "Hinweis auf fehlendes Profil fehlt");
+  const st = async d => (await out(heavy, { sessions: [S(1, d), S(2, "2027-01-02")] })); // 21 kg am Latzug
+  check((await st("2026-12-30")).match(/Latzug\s+21 kg.*?26 bis 30 kg/s), "Kraftspanne falsch");
+  check((await st("2026-01-02")).includes("trainierst schon länger"), "Einsteigerwerte nach einem Jahr");
+  // Mit Test im automatischen Plan, Desktop
+  const v = { push: 12, pull: 8, sit: 20, plank: 0, burp: 30 };
+  p = await open({ profile: { ...profile({ weight: 90, height: 180 }), start: "2027-01-04", updated: "2027-01-04", base: v }, tests: [{ id: "t1", date: "2027-01-04", ...v }] }, "heute", 1366);
+  await p.locator('#v-heute [data-start="K"]').waitFor(); await p.click('#startcard [data-go="ausblick"]'); await p.waitForSelector("#out-k table");
+  t = await p.text("#out-k"); check(t.includes("5 bis 15 s") && t.includes("14 bis 17") && !/NaN/.test(t), "Testprognose falsch: " + t); await p.shot("ausblick-desktop"); await p.done();
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");
