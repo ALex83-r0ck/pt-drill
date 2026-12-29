@@ -1,0 +1,110 @@
+// Eigener Plan und Kraftstation. Aufruf: node tests/own.mjs
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const SHOTS = process.env.SHOTS || "";
+const server = createServer(async (q, r) => {
+  const f = q.url === "/" ? "index.html" : /^\/(fonts|icons)\/[\w.-]+$/.test(q.url) ? q.url.slice(1) : null;
+  try { const body = await readFile(new URL("../" + f, import.meta.url)); r.writeHead(200, f === "index.html" ? { "content-type": "text/html; charset=utf-8" } : {}).end(body); }
+  catch { r.writeHead(404).end(); }
+});
+await new Promise(r => server.listen(0, r));
+const URL_ = `http://localhost:${server.address().port}/`;
+const browser = await chromium.launch(), errors = [];
+const check = (ok, msg) => { if (!ok) throw new Error(msg); };
+const U = (items, x = {}) => ({ on: true, units: [{ id: "u1", name: "Oberkörper", mix: false, items }], days: ["u1", null, null, null, null, null, null], ...x });
+const it = (e, sets = 2, v = 10, rest = 0) => ({ e, sets, v, rest });
+
+async function open(data, hash = "heute", width = 390) {
+  const ctx = await browser.newContext({ viewport: { width, height: 844 }, acceptDownloads: true });
+  await ctx.clock.install({ time: new Date(2027, 0, 4, 18, 0) }); // Montag
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  p.on("pageerror", e => errors.push(e.message));
+  await p.addInitScript(d => { if (d && !localStorage.getItem("drill-v1")) localStorage.setItem("drill-v1", JSON.stringify(d)); }, data);
+  await p.goto(URL_ + "#" + hash); await p.waitForTimeout(100);
+  p.state = () => p.evaluate(() => JSON.parse(localStorage.getItem("drill-v1")));
+  p.text = s => p.locator(s).innerText();
+  p.shot = async n => { await p.evaluate(() => document.fonts.ready); if (SHOTS) await p.screenshot({ path: `${SHOTS}/own-${n}.png`, fullPage: true }); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + ": Seite ist breiter als der Bildschirm"); };
+  p.done = () => ctx.close();
+  return p;
+}
+const profile = body => ({ kind: "profile", body: { joints: [], ...body } });
+
+// Vom leeren Handy bis zur gespeicherten Einheit, ohne Test
+async function setup() {
+  const p = await open(null);
+  await p.click("text=Profil anlegen");
+  await p.fill("#p-weight", "70"); await p.fill("#p-height", "168"); await p.check("#p-gym"); await p.shot("profil");
+  await p.click("text=Speichern und Plan anpassen");
+  await p.click("text=Ohne Test: Plan selbst zusammenstellen");
+  await p.click("text=Erste Einheit anlegen");
+  await p.fill("#u-name", "Ober & <b>Rücken"); await p.press("#u-name", "Tab");
+  await p.selectOption("#u-add", "glat"); await p.selectOption("#u-add", "gpress"); await p.selectOption("#u-add", "bike");
+  await p.click('[data-mv="-1"][data-i="1"]');
+  await p.fill("#i-s-0", "2"); await p.press("#i-s-0", "Tab"); await p.fill("#i-v-2", "15"); await p.press("#i-v-2", "Tab");
+  await p.shot("editor");
+  let o = (await p.state()).own;
+  check(o.units[0].items.map(x => x.e).join() === "gpress,glat,bike" && o.units[0].items[0].sets === 2 && o.units[0].items[2].v === 900, "Editor speichert falsch: " + JSON.stringify(o));
+  await p.click("#v-einheit >> text=Fertig");
+  await p.selectOption("#day-0", { index: 1 }); await p.selectOption("#day-1", { index: 1 });
+  check((await p.text("#v-plan")).includes("48 Stunden"), "Hinweis auf fehlende Pause fehlt"); await p.shot("plan");
+  await p.goto(URL_ + "#heute"); await p.waitForTimeout(100);
+  const h = await p.text("#v-heute"); check(h.includes("<B>RÜCKEN") && h.includes("Brustpresse"), "Heute zeigt die Einheit nicht"); await p.shot("heute");
+  await p.goto(URL_ + "#profil"); const [d] = await Promise.all([p.waitForEvent("download"), p.click("#ics")]);
+  const ics = await readFile(await d.path(), "utf8"); check(ics.split("BEGIN:VEVENT").length === 25 && !/undefined|NaN/.test(ics), "Kalender: 24 Termine erwartet");
+  await p.goto(URL_ + "#fasten"); await p.goto(URL_ + "#fortschritt"); await p.waitForTimeout(100);
+  await p.done();
+}
+// Training mit Platten, Steigerung, Verlauf, Backup
+async function train() {
+  const p = await open({ profile: profile({ weight: 70, height: 168, gym: true, bike: false }), own: U([it("glat"), it("gtri", 1)]) });
+  await p.click('[data-start="u1"]'); await p.click("#done"); // Aufwärmen
+  await p.click('[data-pin="1"]'); await p.click('[data-pin="1"]');
+  check((await p.text(".drill")).includes("12,6 kg"), "Platte 3 muss 12,6 kg sein"); await p.shot("training");
+  await p.click("#done"); await p.click("#done"); await p.click("#minus"); await p.click("#done");
+  check(await p.locator('[data-up="glat"]').count() === 1 && await p.locator('[data-up="gtri"]').count() === 0, "Steigerung nur bei vollen Sätzen"); await p.shot("fertig");
+  await p.click('[data-up="glat"]');
+  const s = await p.state(), x = s.sessions[0];
+  check(s.pins.glat === 4 && x.pin.glat === 3 && x.week === 0 && x.unit === "u1" && x.reps.glat === 20, "Einheit falsch gespeichert: " + JSON.stringify(x));
+  await p.goto(URL_ + "#fortschritt"); await p.waitForTimeout(100);
+  const f = await p.text("#v-fortschritt"); check(f.includes("12.6 kg") && f.includes("Oberkörper") && !/W0|undefined|NaN/.test(f), "Fortschritt falsch");
+  const [d] = await Promise.all([p.waitForEvent("download"), p.click("#exp")]), file = await readFile(await d.path()); await p.done();
+  const q = await open(null, "fortschritt"); await q.setInputFiles("#imp", { name: "b.json", mimeType: "application/json", buffer: file }); await q.waitForTimeout(300);
+  const t = await q.state();
+  check(JSON.stringify(t.own) === JSON.stringify(s.own) && t.pins.glat === 4 && t.sessions[0].name === "Oberkörper" && t.sessions[0].pin.glat === 3 && t.profile.body.gym, "Backup verliert den eigenen Plan"); await q.done();
+}
+// Über dem zulässigen Gewicht: Station gesperrt, überall
+async function limit() {
+  const own = U([it("glat"), it("cntpush")]), base = { push: 22, pull: 8, sit: 40, plank: 60, burp: 30 };
+  let p = await open({ profile: profile({ weight: 140, height: 182, gym: true, joints: ["knie"] }), own });
+  let h = await p.text("#v-heute"); check(h.includes("Wird ausgelassen: Latzug") && h.includes("125 kg"), "Sperre wird nicht erklärt"); await p.shot("gesperrt");
+  check(!(await p.text("#v-heute .order")).includes("Latzug"), "Latzug trotz Sperre");
+  await p.click('[data-edit], [data-go="plan"]'); await p.click('[data-edit="u1"]');
+  check(await p.locator('#u-add option[value="glat"]').isDisabled(), "Gesperrte Übung wählbar"); await p.done();
+  for (const [weight, want] of [[140, false], [125, true], [undefined, false]]) {
+    p = await open({ profile: { ...profile({ weight, height: 182, gym: true }), start: "2027-01-04", updated: "2027-01-04", base } });
+    check((await p.text("#v-heute .order")).includes("Latzug") === want, `Automatischer Plan bei ${weight} kg falsch`); await p.done();
+  }
+}
+// Knie-Check gilt auch im eigenen Plan, Wechsel zurück behält die Einheiten
+async function knee() {
+  const s = pain => [{ id: "s1", date: "2027-01-03", type: "U", week: 0, day: 6, min: 20, reps: { box: 60 }, pain }];
+  for (const [pain, re, no] of [[4, /2 × 7/, /2 × 10[^]*2 × 10/], [7, /Wand-Lieg/, /Box-Squats/]]) {
+    const p = await open({ profile: profile({ weight: 90, height: 180, joints: ["knie"] }), sessions: s(pain), own: U([it("boxsq"), it("wpush")], { }) });
+    const t = await p.text("#v-heute .order"); check(re.test(t) && !no.test(t), `Knie ${pain}: ${t}`); await p.done();
+  }
+  const p = await open({ profile: profile({ weight: 90, height: 180 }), own: U([it("wpush", 3), it("bug", 1)], {}) }, "plan");
+  await p.click('[data-edit="u1"]'); await p.click('[data-mix="1"]'); check((await p.state()).own.units[0].mix, "Runden nicht gespeichert");
+  await p.click("#v-einheit >> text=Fertig"); await p.click('[data-own="off"]'); await p.waitForTimeout(100);
+  check((await p.text("#v-heute")).includes("EINSTUFUNG") && (await p.state()).own.units.length === 1, "Zurück zum automatischen Plan");
+  await p.click('[data-own="on"]'); await p.click('[data-udel="u1"]'); await p.click('[data-udel="u1"]');
+  const o = (await p.state()).own; check(!o.units.length && o.days.every(d => d === null), "Löschen lässt Tage zurück"); await p.done();
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee()]);
+res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
+if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
+if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");
+await browser.close(); server.close();

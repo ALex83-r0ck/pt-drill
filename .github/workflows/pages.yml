@@ -32,6 +32,7 @@ jobs:
         run: |
           mkdir -p shots
           SHOTS=shots node tests/smoke.mjs
+          SHOTS=shots node tests/own.mjs
 
       - name: Keep screenshots
         if: always()
