@@ -24,7 +24,7 @@ async function open(data, hash = "heute", width = 390) {
   await p.addInitScript(d => { if (d && !localStorage.getItem("drill-v1")) localStorage.setItem("drill-v1", JSON.stringify(d)); }, data);
   await p.goto(URL_ + "#" + hash); await p.waitForTimeout(100);
   p.state = () => p.evaluate(() => JSON.parse(localStorage.getItem("drill-v1")));
-  p.text = s => p.locator(s).innerText();
+  p.text = async s => { await p.evaluate(() => document.querySelectorAll("#v-heute .exs").forEach(d => d.open = true)); return p.locator(s).innerText(); };
   p.shot = async n => { await p.evaluate(() => document.fonts.ready); if (SHOTS) await p.screenshot({ path: `${SHOTS}/own-${n}.png`, fullPage: true }); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + ": Seite ist breiter als der Bildschirm"); };
   p.done = () => ctx.close();
   return p;
@@ -159,7 +159,7 @@ async function gym() {
 async function regress() {
   const own = U([it("bug")]);
   let p = await open({ own }); // nur das Gewicht eingetragen: Profil ist noch nicht fertig
-  await p.fill("[data-wform] input", "70"); await p.click("[data-wform] button");
+  await p.click('#trk [data-to="w-kg"]'); await p.fill("#w-kg", "70"); await p.press("#w-kg", "Enter"); await p.goto(URL_ + "#heute"); await p.waitForTimeout(100);
   check((await p.text("#v-heute")).includes("Profil fehlt noch"), "Profilhinweis verschwindet zu früh"); await p.done();
   // Vier Wochen Serie, danach drei Wochen Pause: Abzeichen bleibt
   const sessions = ["2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"].flatMap((m, w) => [0, 1, 2].map(d => ({ id: `s${w}${d}`, date: `${m.slice(0, 8)}${String(+m.slice(8) + (m === "2026-11-30" ? 0 : d)).padStart(2, "0")}`, type: "A", week: 1, day: d, min: 20, reps: { bug: 10 } })));
@@ -222,8 +222,44 @@ async function outlook() {
   t = await p.text("#out-k"); check(t.includes("5 bis 15 s") && t.includes("14 bis 17") && !/NaN/.test(t), "Testprognose falsch: " + t); await p.shot("ausblick-desktop"); await p.done();
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook()]);
+// Startseite und Tracker
+async function tracker() {
+  const day = { protein: { "2027-01-03": 90 }, water: { "2027-01-03": 1200 } };
+  let p = await open({ profile: profile({ weight: 90, height: 180, bike: true }), own: U([it("wpush"), it("bug")]), ...day }), t = await p.text("#trk");
+  check(/0 g\s+von 135 g/.test(t) && /0,0 l\s+von 2,0 l/.test(t), "Kacheln falsch: " + t); // Montag ist Trainingstag: 1,5 + 0,5 l
+  await p.click('#trk [data-item="w250"]'); check(/0,25 l/.test(await p.text("#trk")), "+250 ml zählt nicht"); await p.evaluate(() => { document.querySelector("#v-heute .exs").open = false; scrollTo(0, 0); }); await p.shot("dashboard");
+  const top = await p.locator("#trk").evaluate(e => e.getBoundingClientRect().top); check(top < 844, "Tracker am Handy erst nach dem Scrollen: " + top);
+  await p.click('#trk [data-go="tracker"] >> nth=0'); await p.waitForSelector("#t-eat");
+  await p.click('[data-item="shake"]'); await p.click('[data-item="quark"]'); await p.click("#moreeat summary"); await p.click('[data-item="tofu"]');
+  check(await p.isVisible('[data-item="linsen"]'), "Liste klappt beim Eintragen zu"); await p.click('[data-item="milch"]');
+  await p.fill("#g-own", "11"); await p.press("#g-own", "Enter");
+  let s = await p.state(); check(s.protein["2027-01-04"] === 24 + 30 + 18 + 8 + 11 && s.water["2027-01-04"] === 250 + 300 + 250, "Summen falsch: " + JSON.stringify([s.protein, s.water]));
+  await p.shot("tracker"); await p.click('[aria-label="Protein-Shake entfernen"]');
+  s = await p.state(); check(s.protein["2027-01-04"] === 67 && s.water["2027-01-04"] === 500 && s.items.l.length === 5, "Zurücknehmen falsch");
+  await p.click('[data-wgoal="2000"]'); check((await p.text("#t-drink")).includes("0,5 von 2,5 l"), "Trinkziel falsch");
+  check(await p.locator("#pchart rect").count() === 7 && (await p.locator("#pchart").textContent()).includes("90"), "Wochendiagramm falsch");
+  // Backup nimmt alles mit
+  await p.goto(URL_ + "#fortschritt"); const [d] = await Promise.all([p.waitForEvent("download"), p.click("#exp")]), file = await d.path();
+  const q = await open(null, "fortschritt"); await q.setInputFiles("#imp", file); await q.waitForFunction(() => document.querySelector("#impmsg")?.textContent.includes("Importiert"));
+  s = await q.state(); check(s.water["2027-01-04"] === 500 && s.water["2027-01-03"] === 1200 && s.wgoal === 2000 && s.protein["2027-01-04"] === 67, "Backup verliert Tracker"); await q.done();
+  // Neuer Tag: Zähler auf null, auch ohne Neuladen
+  await p.goto(URL_ + "#heute"); await p.clock.setFixedTime(new Date(2027, 0, 5, 8)); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(100);
+  t = await p.text("#trk"); check(/0 g\s+von/.test(t) && /0,0 l\s+von 2,0 l/.test(t), "Neuer Tag zeigt alte Werte: " + t);
+  await p.goto(URL_ + "#tracker"); check((await p.text("#t-list")).includes("Noch nichts"), "Einträge von gestern stehen noch da"); await p.done();
+  // Fasten: Kachel läuft mit, Wasser stört nicht, Essen schon
+  p = await open({ profile: profile({ weight: 90, height: 180 }), own: U([it("wpush")]), fast: { on: true, plan: 14, log: [], time: "18:00" } });
+  await p.click('#trk [data-f="start"]'); await p.clock.fastForward(3_600_000); await p.waitForTimeout(100); check((await p.text("#trk")).includes("1:00 h"), "Fastenkachel steht: " + await p.text("#trk"));
+  await p.click('#trk [data-item="w250"]'); check(await p.locator("#msg").isHidden(), "Wasser soll das Fasten nicht beenden");
+  await p.goto(URL_ + "#tracker"); await p.click('[data-item="eier"]'); check((await p.text("#msg")).includes("Fasten vorbei"), "Hinweis beim Essen fehlt"); await p.done();
+  // Unter 18: kein Fasten, dafür Trainingsminuten. Desktop mit automatischem Plan
+  const v = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 };
+  p = await open({ profile: { ...profile({ weight: 60, height: 170, age: 16 }), start: "2027-01-04", updated: "2027-01-04", base: v } }, "heute", 1366);
+  check((await p.text("#trk")).includes("diese Woche") && !(await p.text("#trk")).includes("Fasten"), "Fastenkachel trotz Sperre"); await p.shot("dashboard-desktop");
+  await p.goto(URL_ + "#fortschritt"); await p.click('#v-fortschritt [data-pw="3"]'); await p.waitForSelector("#wsel"); check((await p.text("#v-plan h2")) === "WOCHE 3", "Programmkarte öffnet die Woche nicht"); await p.done();
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");

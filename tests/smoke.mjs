@@ -63,7 +63,7 @@ async function run(name, viewport) {
   for (const [k, v] of [["push", 22], ["pull", 8], ["sit", 40], ["plank", 75], ["burp", 30]]) await p.fill(`#t-${k}`, String(v));
   await shot("3-test");
   await p.click("text=Speichern und Plan berechnen");
-  await p.waitForSelector("#v-heute .order");
+  await p.waitForSelector("#v-heute .exs");
   const today = await p.textContent("#v-heute");
   for (const bad of ["Kniebeugen", "Ausfallschritte", "Burpees", "Hampelmann"])
     check(!today.includes(bad), `Knie-Profil: ${bad} dürfen nicht im Plan sein`);
@@ -74,8 +74,7 @@ async function run(name, viewport) {
   await shot("4-heute");
 
   step = `${name} Übungsdialog`;
-  await p.click("#v-heute .order button >> nth=0").catch(() => {});
-  if (await p.isVisible("#exd")) { await shot("5-dialog"); await p.click("#exd-x"); }
+  await p.evaluate(() => document.querySelector("#v-heute .exs").open = true); await p.click("#v-heute .order button >> nth=0"); { await shot("5-dialog"); await p.click("#exd-x"); }
 
   step = `${name} Training`;
   await p.goto(URL_ + "#training");
@@ -259,13 +258,13 @@ async function rules() {
   const tt = await p.text("#v-test");
   check(/Wand-Liegestütze/.test(tt) && /Dead Bug/.test(tt) && /Unterarmstütz erhöht/.test(tt), "Test ist zu schwer für das Profil");
   for (const [k, v] of [["push", 24], ["pull", 10], ["sit", 20], ["plank", 40], ["burp", 40]]) await p.fill(`#t-${k}`, String(v));
-  await p.click("text=Speichern und Plan berechnen"); await p.waitForSelector("#v-heute .order");
+  await p.click("text=Speichern und Plan berechnen"); await p.waitForSelector("#v-heute .exs");
   check((await p.text("#msg")).includes("Nächste Stufe: Liegestütze an der Arbeitsplatte"), "Stufe steigt nicht");
   const hv = await p.text("#v-heute");
   check(/Arbeitsplatte ?je 7 Wdh/.test(hv) && hv.includes("Box-Squats") && !/andere Testübungen/.test(hv), "Plan passt nicht zur neuen Stufe: " + hv.slice(0, 400));
   check(hv.includes("zulässige Benutzergewicht"), "Hinweis zum X-Bike fehlt");
-  check(hv.includes("0 von 155 g"), "Eiweißziel falsch");
-  await p.click('[data-prot="30"]'); await p.click('[data-prot="20"]'); check((await p.text("#v-heute")).includes("50 von 155 g"), "Eiweiß zählt nicht");
+  check(/0 g ?von 155 g/.test(hv), "Eiweißziel falsch");
+  await p.click('#trk [data-to="w-kg"]'); await p.waitForSelector("#v-tracker #w-kg");
   await p.fill("#w-kg", "139.4"); await p.press("#w-kg", "Enter"); await p.waitForTimeout(100);
   check((await p.data()).weights[0].kg === 139.4 && (await p.data()).profile.body.weight === 139.4, "Gewicht nicht gespeichert");
   for (let w = 1; w <= 12; w++) { await p.goto(URL_ + "#plan"); await p.waitForSelector("#wsel"); await p.selectOption("#wsel", String(w));
