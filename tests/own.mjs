@@ -175,7 +175,7 @@ async function regress() {
   for (const on of [true, false]) {
     p = await open({ profile: { ...plan, start: "2026-12-21" }, own: { ...own, on } }, "training", 1366);
     await p.clock.setFixedTime(new Date(2027, 0, 5, 18)); await p.reload(); await p.waitForTimeout(100);
-    const card = (await p.locator("#v-training").textContent()).includes("Zügig treten"); await p.click('[data-start="L"]');
+    await p.click('[data-tf="prog"]'); const card = (await p.locator('.card:has([data-start="L"])').textContent()).includes("Zügig treten"); await p.click('[data-start="L"]');
     const run = (await p.locator("#v-training").textContent()).includes("Zügig treten");
     check(card === run && run === !on, `Intervalle: Karte ${card}, Training ${run}, eigener Plan ${on}`); await p.done();
   }
@@ -198,7 +198,7 @@ async function outlook() {
   await p.click("text=Fertig"); await p.waitForSelector("#startcard");
   t = await p.text("#startcard"); check(t.includes("Startwoche 1 von 4") && t.includes("1 von 1"), "Startwoche falsch: " + t);
   check(await p.locator('#v-heute [data-start="K"]').count() === 0, "Kurzprogramm wird nach dem Training noch angeboten"); await p.shot("start");
-  await p.goto(URL_ + "#training"); check(!/Glute Bridge/.test(await p.locator('.card:has([data-start="K"])').textContent()), "Beine im Kurzprogramm trotz Knieschmerz");
+  await p.goto(URL_ + "#training"); await p.click('[data-tf="prog"]'); check(!/Glute Bridge/.test(await p.locator('.card:has([data-start="K"])').textContent()), "Beine im Kurzprogramm trotz Knieschmerz");
   await p.goto(URL_ + "#ausblick"); await p.waitForTimeout(100); t = await p.text("#v-ausblick");
   check(t.includes("4 bis 10 kg weniger") && t.includes("110 bis 116") && t.includes("bis zu 16 kg") && t.includes("nur ein Tag"), "Gewichtsspanne falsch: " + t); await p.shot("ausblick");
   const f = p.waitForEvent("download"); await p.goto(URL_ + "#fortschritt"); await p.click("#exp"); check(JSON.parse(await readFile(await (await f).path(), "utf8")).sessions[0].type === "K", "Backup ohne Kurzprogramm"); await p.done();
@@ -258,8 +258,48 @@ async function tracker() {
   await p.goto(URL_ + "#fortschritt"); await p.click('#v-fortschritt [data-pw="3"]'); await p.waitForSelector("#wsel"); check((await p.text("#v-plan h2")) === "WOCHE 3", "Programmkarte öffnet die Woche nicht"); await p.done();
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker()]);
+// Vorlagen: passend zum Profil, planbar, kopierbar, sichern
+async function templates() {
+  const base = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 }, auto = b => ({ ...profile(b), start: "2027-01-04", updated: "2027-01-04", base });
+  const cards = async p => p.evaluate(() => [...document.querySelectorAll("#v-training [data-start]")].map(b => [b.dataset.start, b.closest(".card").textContent]));
+  const allCards = async p => { const l = []; for (const k of ["prog", "gym", "cardio", "frei"]) { await p.click(`[data-tf="${k}"]`); l.push(...await cards(p)); } return l; };
+  const count = async (body, extra = {}) => { const p = await open({ profile: profile(body), ...extra }, "training"); const c = await allCards(p); check(!c.some(x => /undefined|NaN/.test(x[1])), "Vorlage kaputt"); await p.done(); return c; };
+  const G = { weight: 90, height: 180, gym: true }, st = c => c.filter(x => /^v/.test(x[0]));
+  const [fit, knee, noLow, shoulder, all, off] = await Promise.all([count(G), count({ ...G, joints: ["knie"] }), count({ ...G, gymLow: false }), count({ ...G, joints: ["schulter"] }), count({ ...G, joints: ["knie", "schulter", "hand", "ruecken"], weight: 120, bikeMax: 100 }), count({ weight: 90, height: 180 })]);
+  check(st(fit).length === 15, "15 Vorlagen erwartet, " + st(fit).length); check(st(off).length === 8, "Ohne Station 8 Vorlagen erwartet, " + st(off).length);
+  const has = (c, re) => st(c).filter(x => re.test(x[1])).map(x => x[0]).join();
+  check(!has(knee, /Beinstrecker|Beinbeuger|Kniebeugen|Hampelmann|Ausfallschritte/), "Knie: " + has(knee, /Beinstrecker|Beinbeuger|Kniebeugen|Hampelmann/));
+  check(!has(noLow, /Rudern sitzend|Kickback|Durchziehen|Bizeps-Curl|Curl am Pult|Seitheben/), "Unterer Seilzug abgewählt, Vorlage nutzt ihn: " + has(noLow, /Rudern sitzend|Kickback|Durchziehen|Bizeps-Curl|Curl am Pult|Seitheben/));
+  check(!has(shoulder, /Brustpresse|Latzug|Butterfly|Face Pull/), "Schulter wird belastet");
+  check(!has(all, /X-Bike|Beinstrecker|Brustpresse|Crunch|Holzhacker/) && /Zügig gehen/.test(all.find(x => x[0] === "vint")[1]), "Alle Gelenke: unpassende Übung");
+  const hurt = await count({ ...G, joints: ["knie"] }, { sessions: [{ id: "s1", date: "2027-01-03", type: "A", week: 1, day: 6, min: 20, reps: { push: 10 }, pain: 7 }] });
+  check(!has(hurt, /Glute Bridge|Kickback|Knieheben|Zügig treten|Beinheben/), "Knieschmerz: " + has(hurt, /Glute Bridge|Kickback|Knieheben|Zügig treten|Beinheben/));
+  // Filter, Kopie anpassen
+  let p = await open({ profile: profile(G) }, "training"); await p.click('[data-tf="cardio"]'); check((await cards(p)).length === 5, "Filter Cardio falsch");
+  await p.click('[data-tf="gym"]'); await p.shot("vorlagen"); await p.click('[data-copy="voben"]'); await p.waitForSelector("#u-name"); await p.fill("#i-s-0", "5"); await p.press("#i-s-0", "Tab");
+  let o = (await p.state()).own; check(o.units.length === 1 && o.units[0].items[0].sets === 5 && o.units[0].name === "Oberkörper", "Kopie falsch");
+  // Musterwoche, Vorlage auf einen Tag legen, Intervalle starten
+  await p.goto(URL_ + "#plan"); await p.click("#v-plan [data-own=on]").catch(() => {}); if (!(await p.state()).own.on) { await p.goto(URL_ + "#heute"); await p.click('[data-own="on"]'); }
+  await p.waitForSelector("[data-week3]"); await p.click("[data-week3]"); check((await p.state()).own.days.join() === "vganza,,vlocker,,vganzb,,", "Musterwoche falsch"); await p.shot("musterwoche");
+  await p.selectOption("#day-0", "vint"); await p.goto(URL_ + "#heute"); await p.waitForTimeout(100); check((await p.text("#v-heute")).includes("INTERVALLE 1 ZU 2"), "Vorlage fehlt auf Heute");
+  await p.click('#v-heute [data-start="vint"]'); await p.click("#go"); await p.clock.fastForward(301_000); await p.waitForTimeout(400);
+  check((await p.text(".drill .ex")).includes("Zügig treten") && await p.isVisible("#pause"), "Intervall startet nicht von selbst"); await p.click("#end"); await p.waitForTimeout(100);
+  const s = (await p.state()).sessions[0]; check(s.unit === "vint" && s.week === 0 && s.reps.bike >= 300, "Einheit falsch gespeichert: " + JSON.stringify(s));
+  await p.goto(URL_ + "#heute"); await p.waitForTimeout(100); check((await p.text("#v-heute")).includes("Erledigt"), "Vorlage gilt nicht als erledigt");
+  await p.goto(URL_ + "#fortschritt"); const [d] = await Promise.all([p.waitForEvent("download"), p.click("#exp")]), file = await d.path();
+  const q = await open(null, "fortschritt"); await q.setInputFiles("#imp", file); await q.waitForFunction(() => document.querySelector("#impmsg")?.textContent.includes("Importiert"));
+  const r = await q.state(); check(r.own.days[0] === "vint" && r.sessions[0].name === "Intervalle 1 zu 2", "Backup verliert Vorlagen"); await q.done(); await p.done();
+  // Automatischer Plan: Krafttag an der Station, passende Vorlage ersetzt den Tag, unpassende nicht
+  for (const [id, week] of [["vganza", 1], ["vlocker", 0]]) {
+    p = await open({ profile: auto(G) }); const t = await p.text("#v-heute .order"); check(/Brustpresse/.test(t) && /Latzug/.test(t) && /Rudern sitzend/.test(t) && !/Liegestütze/.test(t), "Krafttag nutzt die Station nicht: " + t);
+    await p.goto(URL_ + "#training"); await p.click(`[data-tf="${id === "vlocker" ? "cardio" : "gym"}"]`); await p.click(`[data-start="${id}"]`); await p.waitForSelector(".drill"); await p.click("#go"); await p.clock.fastForward(60_000); await p.waitForTimeout(300);
+    if (id === "vganza") { await p.click("#done"); await p.click("#done"); } await p.click("#end"); await p.waitForTimeout(100);
+    const x = (await p.state()).sessions; check(x?.length === 1 && x[0].week === week, `${id}: Woche ${week} erwartet`); await p.done();
+  }
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");
