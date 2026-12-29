@@ -36,6 +36,11 @@ async function setup() {
   const p = await open(null);
   await p.click("text=Profil anlegen");
   await p.fill("#p-weight", "70"); await p.fill("#p-height", "168"); await p.check("#p-gym"); await p.shot("profil");
+  const theme = () => p.evaluate(() => document.documentElement.dataset.theme);
+  check(await theme() === "light", "Hell ist nicht Standard");
+  await p.click('[data-theme-set="dark"]'); check(await theme() === "dark" && await p.inputValue("#p-weight") === "70", "Umschalten verliert Eingaben");
+  await p.reload(); await p.waitForTimeout(100); check(await theme() === "dark", "Ansicht wird nicht gemerkt");
+  await p.click('[data-theme-set="light"]'); await p.fill("#p-weight", "70"); await p.fill("#p-height", "168"); await p.check("#p-gym");
   await p.click("text=Speichern und Plan anpassen");
   await p.click("text=Ohne Test: Plan selbst zusammenstellen");
   await p.click("text=Erste Einheit anlegen");
