@@ -74,7 +74,7 @@ aside.rail{display:contents}
 .keys{font-size:13px;color:var(--mute);line-height:1.8}
 kbd{font:600 12px Barlow,sans-serif;border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:0 5px}
 /* ---- Lage (Heute) ---- */
-.brief{position:relative;border-radius:12px;overflow:hidden;background:linear-gradient(100deg,#0e110bf2 30%,#0e110b99),var(--camo) center/260px;border:1px solid var(--line);padding:20px}
+.brief{position:relative;align-self:start;border-radius:12px;overflow:clip;background:linear-gradient(100deg,#0e110bf2 30%,#0e110b99),var(--camo) center/260px;border:1px solid var(--line);padding:20px}
 .brief .st{font-size:clamp(44px,9vw,76px);line-height:.95;margin:6px 0 12px;color:var(--ink)}
 .brief .chips{display:flex;flex-wrap:wrap;gap:6px}
 .top2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
@@ -96,8 +96,8 @@ kbd{font:600 12px Barlow,sans-serif;border:1px solid var(--line);background:var(
 .day.today{border-color:var(--tan)}
 .day.done{background:var(--od);border-color:var(--od)}.day.done b,.day.done{color:var(--ink)}
 .day.rest b{color:var(--mute)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,92px),1fr));gap:8px;margin-top:10px}
-.stat{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.stat{flex:1 1 92px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px}
 .stat b{display:block;font:400 28px "Saira Stencil One",sans-serif;color:var(--ink);line-height:1.1}
 .stat span{font-size:13px;color:var(--mute)}
 .prog12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:12px}
@@ -109,7 +109,7 @@ kbd{font:600 12px Barlow,sans-serif;border:1px solid var(--line);background:var(
 @media(max-width:520px){.prog12{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .stack{display:grid;gap:16px;align-content:start}
 /* ---- Plan ---- */
-.plan{display:grid;gap:8px;margin-top:14px}
+.plan{display:grid;gap:8px}
 .pd{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .pd summary{list-style:none;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;cursor:pointer;min-height:64px}
 .pd summary::-webkit-details-marker{display:none}
@@ -123,6 +123,14 @@ kbd{font:600 12px Barlow,sans-serif;border:1px solid var(--line);background:var(
 .mini{list-style:none;margin:0 0 12px;padding:0}
 .mini li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
 .mini b{color:var(--tan);font-family:"Barlow Condensed",sans-serif;font-size:17px;white-space:nowrap}
+.card>.mini:not(:first-child){margin-top:10px}
+.card>:last-child,.card>.mini:last-child{margin-bottom:0}
+.pd[open] .exl{display:none}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-top:12px}.acts button{padding:0 6px}
+.f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+/* Startknopf bleibt am Handy über der Leiste sichtbar, auch bei langer Übungsliste */
+@media(max-width:899px){.order+.hot.big{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 0 0 6px #10140ccc}}
 /* ---- Training ---- */
 .tr{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);align-items:start}
 .drill{border-radius:14px;background:radial-gradient(120% 80% at 50% 0%,#1f2716,#0b0e08 70%);border:1px solid var(--line);padding:clamp(16px,3vw,28px);display:grid;gap:12px;text-align:center}
@@ -207,7 +215,7 @@ label.btn:focus-within{outline:2px solid var(--tan);outline-offset:2px}
 .tcard .thumb{width:100%;height:110px}
 .tcard label{font:700 18px "Barlow Condensed",sans-serif}
 .tcard input{font:700 24px "Barlow Condensed",sans-serif;text-align:center}
-.h1{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:6px}
+.h1{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:14px}
 .h1 h2{font-family:"Saira Stencil One",sans-serif;font-weight:400;font-size:clamp(30px,5vw,44px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px #000a;max-width:calc(100% - 32px)}
 @media(min-width:900px){.toast{bottom:24px}}
@@ -946,7 +954,7 @@ function ownPlan(){
  $("v-plan").innerHTML=`<div class="h1"><div><span class="lab">Selbst zusammengestellt</span><h2>MEIN PLAN</h2></div><button class="hot" data-new>Neue Einheit</button></div>
  <div class="top2"><div class="stack">${O.units.length?O.units.map(u=>{const st=unitSteps(u);return `<div class="card"><div class="row sp"><h3>${esc(u.name)}</h3>${st.length?`<span class="chip">≈ ${estMin(st)} min</span>`:""}</div>
   ${u.items.length?`<ul class="mini">${withBlk(groups(st),g=>`<li><span>${esc(g.k)}</span><b>${g.txt}</b></li>`)}</ul>`:'<p class="mute">Noch keine Übungen.</p>'}${unitWarn(u)}
-  <div class="row" style="margin-top:12px">${st.length?`<button data-start="${u.id}">Starten</button>`:""}<button class="ghost" data-edit="${u.id}">Bearbeiten</button><button class="ghost" data-udel="${u.id}">Löschen</button></div></div>`}).join("")
+  <div class="acts">${st.length?`<button data-start="${u.id}">Starten</button>`:""}<button class="ghost" data-edit="${u.id}">Bearbeiten</button><button class="ghost" data-udel="${u.id}">Löschen</button></div></div>`}).join("")
   :`<div class="card"><h3>Noch keine Einheit</h3><p class="mute">Leg zuerst eine Einheit an, zum Beispiel „Oberkörper“, und such dir die Übungen aus. Danach verteilst du sie auf die Woche.</p><button class="hot big" data-new>Erste Einheit anlegen</button></div>`}</div>
  <div class="stack"><div class="card"><h3>Meine Woche</h3><div style="display:grid;gap:8px;margin-top:10px">${DN.map((n,i)=>`<div class="row" style="flex-wrap:nowrap"><label class="lab" for="day-${i}" style="width:34px;margin:0;${i===td?"color:var(--tan)":""}">${n}</label><select id="day-${i}" data-day="${i}"><option value="">Ruhetag</option>${O.units.map(u=>`<option value="${u.id}" ${O.days[i]===u.id?"selected":""}>${esc(u.name)}</option>`).join("")}</select></div>`).join("")}</div>
  ${clash?`<p class="warn">${clash}</p>`:""}</div>
@@ -1026,8 +1034,8 @@ function vHeute(){
  ${!done&&t!=="R"&&daysSince()>=4?`<p class="warn">Letzte Einheit vor ${daysSince()} Tagen. Heute zählt.</p>`:""}
  <p class="quote">„${spruch()}“</p>
  </div>
- <div class="stack">${(()=>{const nb=nextBadge();return nb?`<div class="card nextb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-5 8 5M4 14l8-5 8 5M4 20l8-5 8 5"/></svg><div><span class="lab">Nächstes Abzeichen</span><b>${nb[1]}</b><span class="note">${nb[2]}</span></div></div>`:""})()}${healthCard()}${fastCard()}<div class="card"><div class="row sp"><h3>Diese Woche</h3><span class="note">${dn} von ${pl} Einheiten</span></div>
- <div class="week">${DN.map((n,i)=>{const s=slotOf(w,i),dd=new Date(mon);dd.setDate(mon.getDate()+i);return `<div class="day ${i===d?"today":""} ${doneKey(w,i)?"done":""} ${s==="R"?"rest":""}">${n} ${pad(dd.getDate())}.<b>${SHORT[s]}</b>${doneKey(w,i)?"✓":"&nbsp;"}</div>`}).join("")}</div></div>
+ <div class="stack"><div class="card"><div class="row sp"><h3>Diese Woche</h3><span class="note">${dn} von ${pl} Einheiten</span></div>
+ <div class="week">${DN.map((n,i)=>{const s=slotOf(w,i),dd=new Date(mon);dd.setDate(mon.getDate()+i);return `<div class="day ${i===d?"today":""} ${doneKey(w,i)?"done":""} ${s==="R"?"rest":""}">${n} ${pad(dd.getDate())}.<b>${SHORT[s]}</b>${doneKey(w,i)?"✓":"&nbsp;"}</div>`}).join("")}</div></div>${(()=>{const nb=nextBadge();return nb?`<div class="card nextb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-5 8 5M4 14l8-5 8 5M4 20l8-5 8 5"/></svg><div><span class="lab">Nächstes Abzeichen</span><b>${nb[1]}</b><span class="note">${nb[2]}</span></div></div>`:""})()}${healthCard()}${fastCard()}
  <div class="card"><div class="row sp"><h3>Deine Basis</h3><span class="row"><button class="ghost" data-go="profil" style="min-height:36px">Profil</button><button class="ghost" data-go="test" style="min-height:36px">Neu testen</button></span></div>
  <div class="stats">${TESTS.map(([k,,,e])=>`<div class="stat"><b>${old.includes(k)?"–":b[k]+(k==="plank"?" s":"")}</b><span>${EX[e].n}</span></div>`).join("")}</div>
  <p class="note">Stand: Test vom ${fmt(S.profile.updated)}</p></div>
@@ -1044,8 +1052,8 @@ function vPlan(){
  $("v-plan").innerHTML=`<div class="h1"><div><span class="lab">Ab ${fmt(ymd(ws))} · ${w===12?"Abschlusswoche":Math.round(PCT[w-1]*100)+" % deines Maximums"}${DL(w)?" · Entlastung":""}</span><h2>WOCHE ${w}</h2></div>
  <div class="row"><button class="ghost" data-wk="-1" aria-label="Vorige Woche">‹</button><select id="wsel" aria-label="Woche wählen" style="width:auto">${PCT.map((_,i)=>`<option value="${i+1}" ${i+1===w?"selected":""}>Woche ${i+1}${i+1===cw?" (aktuell)":""}</option>`).join("")}</select><button class="ghost" data-wk="1" aria-label="Nächste Woche">›</button></div></div>
  <div class="plan">${DN.map((n,i)=>{const t=slotOf(w,i),isT=w===cw&&i===td,st=t==="R"||t==="T"?[]:workout(t,w,b,isT?kneeLevel():0),dd=new Date(ws);dd.setDate(ws.getDate()+i);const dk=doneKey(w,i);
- return `<details class="pd ${isT?"today":""} ${t==="R"?"rest":""}" ${isT&&t!=="R"?"open":""}><summary><span class="dt">${n}<b>${pad(dd.getDate())}</b></span><span><span class="ty">${NAMES[t]}</span><br><span class="note">${t==="R"?"Erholung":t==="T"?"Neuer Test, alle fünf Übungen":`≈ ${estMin(st)} min · ${groups(st).filter(g=>g.blk!=="Aufwärmen").map(g=>g.k).join(", ")}`}</span></span>${dk?'<span class="chip ok">✓</span>':isT?'<span class="chip red">Heute</span>':""}</summary>
- <div class="body">${fastOn()?`<p class="note" style="margin-top:0">Essensfenster: ${winText(t)} Uhr</p>`:""}${t==="R"?'<p class="note">Ruhe oder lockeres Dehnen.</p>':t==="T"?'<button class="ghost" data-go="test">Test öffnen</button>':`<ul class="mini">${withBlk(groups(st),g=>`<li><span>${esc(g.k)}</span><b>${g.txt}</b></li>`)}</ul><button class="${isT?"hot":""}" data-start="${t}" data-w="${w}" data-d="${i}">Starten</button>`}</div></details>`}).join("")}</div>
+ return `<details class="pd ${isT?"today":""} ${t==="R"?"rest":""}" ${isT&&t!=="R"?"open":""}><summary><span class="dt">${n}<b>${pad(dd.getDate())}</b></span><span><span class="ty">${NAMES[t]}</span><br><span class="note">${t==="R"?"Erholung":t==="T"?"Neuer Test, alle fünf Übungen":`≈ ${estMin(st)} min<span class="exl"> · ${groups(st).filter(g=>g.blk!=="Aufwärmen").map(g=>g.k).join(", ")}</span>`}</span></span>${dk?'<span class="chip ok">✓</span>':isT?'<span class="chip red">Heute</span>':""}</summary>
+ <div class="body">${fastOn()?`<p class="note" style="margin-top:0">Essensfenster: ${winText(t)} Uhr</p>`:""}${t==="R"?'<p class="note">Ruhe oder lockeres Dehnen.</p>':t==="T"?'<button class="ghost" data-go="test">Test öffnen</button>':`<ul class="mini">${withBlk(groups(st),g=>`<li><span>${esc(g.k)}</span><b>${g.txt}</b></li>`)}</ul><button class="${isT?"hot":""}" style="width:100%" data-start="${t}" data-w="${w}" data-d="${i}">Starten</button>`}</div></details>`}).join("")}</div>
  <div class="row" style="margin-top:16px"><span class="note">Plan gestartet am ${fmt(S.profile.start)}</span><button class="ghost" data-restart>Plan neu ab dieser Woche</button><button class="ghost" id="print">Woche drucken</button><button class="ghost" data-own="on">Plan selbst zusammenstellen</button></div>`;
 }
 
@@ -1214,15 +1222,15 @@ function vProfil(){
  const B=body(),bm=bmi();
  $("v-profil").innerHTML=`<div class="h1"><div><span class="lab">Bleibt nur auf diesem Gerät</span><h2>PROFIL</h2></div></div>
  <div class="top2"><form id="pform" class="card" style="display:grid;gap:16px;align-content:start;align-self:start">
- <div class="tgrid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))">
+ <div class="f3">
   <div><label class="lab" for="p-age">Alter</label><input id="p-age" name="age" type="number" inputmode="numeric" min="10" max="100" value="${B.age??""}" placeholder="Jahre"></div>
   <div><label class="lab" for="p-weight">Gewicht</label><input id="p-weight" name="weight" type="number" inputmode="decimal" step="0.1" min="30" max="300" value="${B.weight??""}" placeholder="kg"></div>
   <div><label class="lab" for="p-height">Größe</label><input id="p-height" name="height" type="number" inputmode="numeric" min="120" max="230" value="${B.height??""}" placeholder="cm"></div>
  </div>
- <fieldset><legend class="lab">Gelenke, die geschont werden sollen</legend><div class="cks">${JOINTS.map(([k,n])=>`<label class="ck"><input type="checkbox" id="p-j-${k}" name="j" value="${k}" ${hasJ(k)?"checked":""}>${n}</label>`).join("")}</div></fieldset>
- <fieldset><legend class="lab">X-Bike</legend><div class="cks"><label class="ck"><input type="checkbox" id="p-bike" name="bike" ${B.bike!==false?"checked":""}>Vorhanden</label>
-  <input id="p-bikemax" name="bikeMax" type="number" inputmode="numeric" min="50" max="300" value="${B.bikeMax??""}" placeholder="Zugelassen bis … kg" aria-label="Zulässiges Benutzergewicht des X-Bikes in kg"></div><p class="note" style="margin:6px 0 0">Steht auf dem Typenschild oder in der Anleitung. Viele X-Bikes tragen nur 100 bis 120 kg.</p></fieldset>
- <fieldset><legend class="lab">Kraftstation</legend><div class="cks"><label class="ck"><input type="checkbox" id="p-gym" name="gym" ${B.gym?"checked":""}>Vorhanden</label>
+ <fieldset><legend class="lab">Gelenke, die geschont werden sollen</legend><div class="f2">${JOINTS.map(([k,n])=>`<label class="ck"><input type="checkbox" id="p-j-${k}" name="j" value="${k}" ${hasJ(k)?"checked":""}>${n}</label>`).join("")}</div></fieldset>
+ <fieldset><legend class="lab">X-Bike</legend><div class="f2"><label class="ck"><input type="checkbox" id="p-bike" name="bike" ${B.bike!==false?"checked":""}>Vorhanden</label>
+  <input id="p-bikemax" name="bikeMax" type="number" inputmode="numeric" min="50" max="300" value="${B.bikeMax??""}" placeholder="bis … kg" aria-label="Zulässiges Benutzergewicht des X-Bikes in kg"></div><p class="note" style="margin:6px 0 0">Steht auf dem Typenschild oder in der Anleitung. Viele X-Bikes tragen nur 100 bis 120 kg.</p></fieldset>
+ <fieldset><legend class="lab">Kraftstation</legend><div class="f2"><label class="ck"><input type="checkbox" id="p-gym" name="gym" ${B.gym?"checked":""}>Vorhanden</label>
   <input id="p-gymmax" name="gymMax" type="number" inputmode="numeric" min="50" max="300" value="${B.gymMax??GYM_MAX}" aria-label="Zulässiges Benutzergewicht der Kraftstation in kg"></div><p class="note" style="margin:6px 0 0">Zugelassen bis … kg. Miweba nennt für die MK500 Pro 125 kg, es gilt das Typenschild. Darüber bleiben die Übungen gesperrt.</p></fieldset>
  <div class="tgrid"><div><label class="lab" for="p-lvl">Liegestütz-Stufe</label><select id="p-lvl" name="lvl">${PUSH.slice(0,lvlMax()+1).map((e,i)=>`<option value="${i}" ${i===lvl()?"selected":""}>${i+1}. ${EX[e].n}</option>`).join("")}</select></div>
  <div><label class="lab" for="p-row">Rückenübung</label><select id="p-row" name="row">${["doorrow","towel"].map(e=>`<option value="${e}" ${(B.row||"doorrow")===e?"selected":""}>${EX[e].n}</option>`).join("")}</select></div></div>
@@ -1261,7 +1269,7 @@ function lineChart(svg,labels,vals,{hi=-1,lo=0}={}){
  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
  svg.innerHTML=grid+(n>1?`<polygon fill="var(--od)" opacity=".35" points="${x(0)},${y(lo)} ${vals.map((v,i)=>x(i)+","+y(v)).join(" ")} ${x(n-1)},${y(lo)}"/>`:"")
   +`<polyline fill="none" stroke="var(--tan)" stroke-width="3" points="${vals.map((v,i)=>x(i)+","+y(v)).join(" ")}"/>`
-  +vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${i===hi?7:4.5}" fill="${i===hi?"var(--red)":"var(--tan)"}" stroke="var(--panel)" stroke-width="2"/>${n<=12||i===hi||i===n-1?`<text x="${x(i)}" y="${y(v)-12}" text-anchor="middle" font-size="14" font-weight="700" fill="${i===hi?"var(--red)":"var(--ink)"}">${v}${i===hi&&n>1?" Rekord":""}</text>`:""}${i%step===0||i===n-1?`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="13" fill="var(--mute)">${esc(labels[i])}</text>`:""}`).join("");
+  +vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${i===hi?7:4.5}" fill="${i===hi?"var(--red)":"var(--tan)"}" stroke="var(--panel)" stroke-width="2"/>${n<=12||i===hi||i===n-1?`<text x="${x(i)}" y="${y(v)-12}" text-anchor="${i===hi&&n>1&&i===n-1?"end":i===hi&&n>1&&!i?"start":"middle"}" font-size="14" font-weight="700" fill="${i===hi?"var(--red)":"var(--ink)"}">${v}${i===hi&&n>1?" Rekord":""}</text>`:""}${i%step===0||i===n-1?`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="13" fill="var(--mute)">${esc(labels[i])}</text>`:""}`).join("");
 }
 function barChart(svg,labels,vals,aria){
  if(!svg)return;chartRO.observe(svg);
