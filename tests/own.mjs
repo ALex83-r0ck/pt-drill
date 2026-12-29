@@ -138,6 +138,23 @@ async function backup() {
   await Promise.all([p.waitForEvent("download"), p.click('[data-bak="now"]')]); await p.waitForTimeout(100); check(!await card(p), "Hinweis bleibt nach dem Backup");
   await p.clock.setFixedTime(new Date(2027, 2, 1, 18)); await p.reload(); await p.waitForTimeout(100); check(!await card(p), "Hinweis ohne neue Einheiten"); await p.done();
 }
+// Jede Stationsübung ist auswählbar, hat Anleitung und Figur. Ohne unteren Seilzug fallen dessen Übungen weg
+async function gym() {
+  const b = { weight: 70, height: 168, gym: true }, own = U([it("glat"), it("gkick")]);
+  let p = await open({ profile: profile(b), own }, "uebungen");
+  const all = await p.locator("#libl button:visible").count(), known = +(await p.text("#v-uebungen .lab")).split(" ")[0]; check(all === known, `Bibliothek zeigt ${all} von ${known} Übungen`);
+  await p.fill("#q", "kickback"); check(await p.locator("#libl button:visible").count() === 1, "Suche filtert nicht"); await p.fill("#q", "");
+  await p.click('[data-lib="1"]'); const ids = await p.locator("#libl button:visible").evaluateAll(l => l.map(x => x.dataset.ex));
+  check(ids.length === 31, "31 Stationsübungen erwartet, " + ids.length); if (SHOTS) await p.screenshot({ path: `${SHOTS}/own-lib.png`, fullPage: true });
+  for (const e of ids) { await p.click(`#libl [data-ex="${e}"]`); const t = await p.text("#exd-in"); check(!/undefined|NaN/.test(t) && await p.locator("#exd-in .seq svg").count() === 2, e + ": Dialog unvollständig"); await p.click("#exd-x"); }
+  await p.goto(URL_ + "#plan"); await p.click('[data-edit="u1"]');
+  await p.waitForSelector("#u-add");
+  const opt = await p.locator('#u-add optgroup[label^="Station"] option').evaluateAll(o => o.map(x => x.value));
+  check([...opt].sort().join() === [...ids].sort().join(), "Auswahl und Bibliothek unterscheiden sich"); await p.done();
+  p = await open({ profile: profile({ ...b, gymLow: false }), own });
+  const t = await p.text("#v-heute .order"); check(t.includes("Latzug") && !t.includes("Kickback"), "Unterer Seilzug abgewählt, Übung trotzdem da");
+  await p.goto(URL_ + "#profil"); check(!await p.isChecked("#p-gymlow"), "Auswahl im Profil verloren"); await p.done();
+}
 // Früher gefundene Fehler
 async function regress() {
   const own = U([it("bug")]);
@@ -167,8 +184,8 @@ async function regress() {
   check((await p.state()).fast.time === "06:30" && await p.evaluate(() => localStorage.getItem("drill-ics")) === null, "Alte Uhrzeit verloren"); await p.done();
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup()]);
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");
