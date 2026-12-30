@@ -363,8 +363,34 @@ async function testGuide() {
   }
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung", "Einstufungstest"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves(), testGuide()]);
+// Fastenphasen, Signale, Kalenderwecker und Mitteilung
+async function fastPhases() {
+  const p = await open({ profile: { ...profile({ weight: 90, height: 180 }), start: "2027-01-04", updated: "2027-01-04", base: { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 } }, fast: { on: true, plan: 16, time: "18:00", cur: null, log: [] } }, "fasten");
+  await p.evaluate(() => {
+    window.__f = []; const o = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function () { window.__f.push(this.frequency.value); return o.call(this); };
+    window.__n = []; Notification.requestPermission = async () => "granted"; Object.defineProperty(Notification, "permission", { get: () => "granted" });
+    navigator.serviceWorker.getRegistration = async () => ({ showNotification: async (t, x) => { window.__n.push([t, x]); }, getNotifications: async () => [{ close: () => window.__n.push(["zu"]) }] });
+  });
+  const now = () => p.text("[data-fphase] .fnow"), beeps = () => p.evaluate(() => window.__f.splice(0)), notes = () => p.evaluate(() => window.__n.splice(0)), jump = async h => { await p.clock.fastForward(h * 3600_000); await p.waitForTimeout(80); };
+  await p.click('#v-fasten [data-f="start"]'); check((await now()).includes("Verdauung"), "Erste Phase fehlt");
+  await p.click('[data-f="note"]'); await p.waitForTimeout(80); let n = await notes(); check(n.at(-1)[0] === "Fasten bis Di 10:00 Uhr" && n.at(-1)[1].silent && /Fettverbrennung Di 06:00/.test(n.at(-1)[1].body), "Mitteilung falsch: " + JSON.stringify(n));
+  const [d] = await Promise.all([p.waitForEvent("download"), p.click('[data-f="ics"]')]), ics = await readFile(await d.path(), "utf8");
+  check((ics.match(/BEGIN:VALARM/g) || []).length === 3 && ics.includes("DTSTART:20270105T060000") && ics.includes("DTSTART:20270105T100000") && ics.endsWith("END:VCALENDAR\r\n"), "Fastenwecker falsch: " + ics);
+  await beeps(); await jump(4.01); check((await now()).includes("Umschalten") && (await beeps()).length >= 1, "Phase 4 h ohne Signal");
+  await jump(8.01); check((await now()).includes("Das machst du toll") && (await p.text("#msg")).includes("Fettverbrennung"), "Phase 12 h fehlt"); await p.shot("fasten-phase");
+  n = await notes(); check(n.at(-1)[0] === "Fettverbrennung" && !n.at(-1)[1].silent, "Phase meldet sich nicht"); await beeps();
+  await jump(0.1); check((await beeps()).length === 0, "Signal kommt doppelt");
+  // Beginn verschieben ist kein neues Ereignis
+  await p.fill("#f-start", "2027-01-04T16:00"); await p.dispatchEvent("#f-start", "change"); await jump(0.02); check((await beeps()).length === 0 && (await now()).includes("Volle Fettverbrennung"), "Verschobener Beginn löst Signale aus");
+  // Ziel erst Stunden später gesehen: Hinweis ohne Ton
+  await jump(4); check((await now()).includes("Ziel erreicht") && (await beeps()).length === 0 && await p.locator('[data-f="ics"]').count() <= 1, "Spätes Ziel falsch");
+  await p.goto(URL_ + "#heute"); await p.waitForTimeout(80); check((await p.text("#trk")).includes("Ziel 16 h erreicht"), "Kachel falsch");
+  await p.goto(URL_ + "#fasten"); check(await p.locator('[data-f="ics"]').count() === 0, "Wecker nach dem Ziel"); await p.click('#v-fasten [data-f="stop"]'); await p.click('#v-fasten [data-f="stop"]'); await p.waitForTimeout(80);
+  check((await notes()).at(-1)[0] === "zu" && (await p.state()).fast.log.length === 1, "Ende räumt die Mitteilung nicht weg"); await p.done();
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung", "Einstufungstest", "Fastenphasen"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves(), testGuide(), fastPhases()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");
