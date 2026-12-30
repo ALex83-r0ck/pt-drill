@@ -49,3 +49,14 @@ self.addEventListener("fetch", e => {
     })
   );
 });
+
+// Tipp auf die Fasten-Mitteilung öffnet die Fastenseite
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL("./#fasten", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async l => {
+    if (!l[0]) return self.clients.openWindow(url);
+    await l[0].focus();
+    l[0].postMessage("fasten");
+  }));
+});

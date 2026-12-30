@@ -261,11 +261,11 @@ async function tracker() {
 async function templates() {
   const base = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 }, auto = b => ({ ...profile(b), start: "2027-01-04", updated: "2027-01-04", base });
   const cards = async p => p.evaluate(() => [...document.querySelectorAll("#v-training [data-start]")].map(b => [b.dataset.start, b.closest(".card").textContent]));
-  const allCards = async p => { const l = []; for (const k of ["prog", "gym", "cardio", "frei"]) { await p.click(`[data-tf="${k}"]`); l.push(...await cards(p)); } return l; };
+  const allCards = async p => { const l = []; for (const k of ["prog", "gym", "cardio", "frei", "sitz"]) { await p.click(`[data-tf="${k}"]`); l.push(...await cards(p)); } return l; };
   const count = async (body, extra = {}) => { const p = await open({ profile: profile(body), ...extra }, "training"); const c = await allCards(p); check(!c.some(x => /undefined|NaN/.test(x[1])), "Vorlage kaputt"); await p.done(); return c; };
   const G = { weight: 90, height: 180, gym: true }, st = c => c.filter(x => /^v/.test(x[0]));
   const [fit, knee, noLow, shoulder, all, off] = await Promise.all([count(G), count({ ...G, joints: ["knie"] }), count({ ...G, gymLow: false }), count({ ...G, joints: ["schulter"] }), count({ ...G, joints: ["knie", "schulter", "hand", "ruecken"], weight: 120, bikeMax: 100 }), count({ weight: 90, height: 180 })]);
-  check(st(fit).length === 15, "15 Vorlagen erwartet, " + st(fit).length); check(st(off).length === 8, "Ohne Station 8 Vorlagen erwartet, " + st(off).length);
+  check(st(fit).length === 19, "19 Vorlagen erwartet, " + st(fit).length); check(st(off).length === 12, "Ohne Station 12 Vorlagen erwartet, " + st(off).length);
   const has = (c, re) => st(c).filter(x => re.test(x[1])).map(x => x[0]).join();
   check(!has(knee, /Beinstrecker|Beinbeuger|Kniebeugen|Hampelmann|Ausfallschritte/), "Knie: " + has(knee, /Beinstrecker|Beinbeuger|Kniebeugen|Hampelmann/));
   check(!has(noLow, /Rudern sitzend|Kickback|Durchziehen|Bizeps-Curl|Curl am Pult|Seitheben/), "Unterer Seilzug abgewählt, Vorlage nutzt ihn: " + has(noLow, /Rudern sitzend|Kickback|Durchziehen|Bizeps-Curl|Curl am Pult|Seitheben/));
@@ -328,10 +328,10 @@ async function moves() {
   await p.click("#t-move form button"); check((await p.text("#msg")).includes("Kalorien oder Minuten"), "Leerer Eintrag geht durch");
   await p.selectOption("#m-kind", "cross"); await p.fill("#m-kcal", "122.5"); await p.click("#t-move form button"); await p.waitForTimeout(100);
   let s = (await p.state()).sessions; check(s.length === 1 && s[0].kcal === 122.5 && s[0].name === "Crosstrainer" && s[0].week === 0, "Eintrag falsch (Montag ist Krafttag): " + JSON.stringify(s));
-  check((await p.text("#t-move")).includes("122,5 kcal heute") && !(await p.text("#t-move")).includes("0 min"), "Anzeige falsch"); await p.shot("bewegung");
+  check(!(await p.text("#t-move .list")).includes("≈"), "Gerätewert als Schätzung angezeigt"); check((await p.text("#t-move")).includes("122,5 kcal heute") && !(await p.text("#t-move")).includes("0 min"), "Anzeige falsch"); await p.shot("bewegung");
   // Dienstag letzter Woche war Ausdauertag: 20 Minuten X-Bike ohne kcal
   await p.selectOption("#m-kind", "bike"); await p.fill("#m-date", "2026-12-29"); await p.fill("#m-min", "20"); await p.press("#m-min", "Enter"); await p.waitForTimeout(100);
-  s = (await p.state()).sessions; check(s[1].kcal === 150 && s[1].week === 1 && s[1].day === 1 && s[1].reps.bike === 1200, "Nachtrag falsch: " + JSON.stringify(s[1]));
+  s = (await p.state()).sessions; check(s[1].kcal === 150 && s[1].week === 1 && s[1].day === 1 && s[1].est === 1 && s[1].reps.bike === 1200, "Nachtrag falsch: " + JSON.stringify(s[1]));
   await p.goto(URL_ + "#heute"); await p.waitForTimeout(100); check(/122,5 kcal/.test(await p.text("#trk")), "Kachel falsch"); await p.shot("bewegung-start");
   await p.goto(URL_ + "#fortschritt"); await p.waitForTimeout(100); const t = await p.text("#v-fortschritt"); check(/Crosstrainer/.test(t) && t.indexOf("Crosstrainer") < t.indexOf("29.12. · X-Bike") && !/NaN|undefined/.test(t), "Verlauf falsch");
   const [d] = await Promise.all([p.waitForEvent("download"), p.click("#exp")]), file = await d.path(), q = await open(null, "fortschritt"); await q.setInputFiles("#imp", file); await q.waitForFunction(() => document.querySelector("#impmsg")?.textContent.includes("Importiert"));
@@ -363,8 +363,75 @@ async function testGuide() {
   }
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung", "Einstufungstest"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves(), testGuide()]);
+// Fastenphasen, Signale, Kalenderwecker und Mitteilung
+async function fastPhases() {
+  const p = await open({ profile: { ...profile({ weight: 90, height: 180 }), start: "2027-01-04", updated: "2027-01-04", base: { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 } }, fast: { on: true, plan: 16, time: "18:00", cur: null, log: [] } }, "fasten");
+  await p.evaluate(() => {
+    window.__f = []; const o = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function () { window.__f.push(this.frequency.value); return o.call(this); };
+    window.__n = []; Notification.requestPermission = async () => "granted"; Object.defineProperty(Notification, "permission", { get: () => "granted" });
+    navigator.serviceWorker.getRegistration = async () => ({ showNotification: async (t, x) => { window.__n.push([t, x]); }, getNotifications: async () => [{ close: () => window.__n.push(["zu"]) }] });
+  });
+  const now = () => p.text("[data-fphase] .fnow"), beeps = () => p.evaluate(() => window.__f.splice(0)), notes = () => p.evaluate(() => window.__n.splice(0)), jump = async h => { await p.clock.fastForward(h * 3600_000); await p.waitForTimeout(80); };
+  await p.click('#v-fasten [data-f="start"]'); check((await now()).includes("Verdauung"), "Erste Phase fehlt");
+  await p.click('[data-f="note"]'); await p.waitForTimeout(80); let n = await notes(); check(n.at(-1)[0] === "Fasten bis Di 10:00 Uhr" && n.at(-1)[1].silent && /Fettverbrennung Di 06:00/.test(n.at(-1)[1].body), "Mitteilung falsch: " + JSON.stringify(n));
+  const [d] = await Promise.all([p.waitForEvent("download"), p.click('[data-f="ics"]')]), ics = await readFile(await d.path(), "utf8");
+  check((ics.match(/BEGIN:VALARM/g) || []).length === 3 && ics.includes("DTSTART:20270105T060000") && ics.includes("DTSTART:20270105T100000") && ics.endsWith("END:VCALENDAR\r\n"), "Fastenwecker falsch: " + ics);
+  await beeps(); await jump(4.01); check((await now()).includes("Umschalten") && (await beeps()).length >= 1, "Phase 4 h ohne Signal");
+  await jump(8.01); check((await now()).includes("Das machst du toll") && (await p.text("#msg")).includes("Fettverbrennung"), "Phase 12 h fehlt"); await p.shot("fasten-phase");
+  n = await notes(); check(n.at(-1)[0] === "Fettverbrennung" && !n.at(-1)[1].silent, "Phase meldet sich nicht"); await beeps();
+  await jump(0.1); check((await beeps()).length === 0, "Signal kommt doppelt");
+  // Beginn verschieben ist kein neues Ereignis
+  await p.fill("#f-start", "2027-01-04T16:00"); await p.dispatchEvent("#f-start", "change"); await jump(0.02); check((await beeps()).length === 0 && (await now()).includes("Volle Fettverbrennung"), "Verschobener Beginn löst Signale aus");
+  // Ziel erst Stunden später gesehen: Hinweis ohne Ton
+  await jump(4); check((await now()).includes("Ziel erreicht") && (await beeps()).length === 0 && await p.locator('[data-f="ics"]').count() <= 1, "Spätes Ziel falsch");
+  await p.goto(URL_ + "#heute"); await p.waitForTimeout(80); check((await p.text("#trk")).includes("Ziel 16 h erreicht"), "Kachel falsch");
+  await p.goto(URL_ + "#fasten"); check(await p.locator('[data-f="ics"]').count() === 0, "Wecker nach dem Ziel"); await p.click('#v-fasten [data-f="stop"]'); await p.click('#v-fasten [data-f="stop"]'); await p.waitForTimeout(80);
+  check((await notes()).at(-1)[0] === "zu" && (await p.state()).fast.log.length === 1, "Ende räumt die Mitteilung nicht weg"); await p.done();
+}
+
+// Jahresausblick mit Diagrammen
+async function year() {
+  const v = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 };
+  for (const width of [390, 1366]) {
+    const p = await open({ profile: { ...profile({ weight: 120, height: 180 }), start: "2027-01-04", updated: "2027-01-04", base: v }, tests: [{ id: "t1", date: "2027-01-04", ...v }] }, "ausblick", width);
+    const t = await p.text("#out-y"); check(t.includes("6 bis 14 kg") && t.includes("nur etwa 1 bis 3 kg") && t.includes("17 bis 22") && t.includes("19.000 bis 25.000 kcal") && !/NaN|undefined|Infinity/.test(t), "Jahreswerte falsch: " + t);
+    // Nach 3 Monaten wie die 12-Wochen-Tabelle, danach langsamer
+    const m = await p.evaluate(() => [...document.querySelectorAll("#out-y table")][0].textContent); check(m.includes("Mit Essen"), "Tabelle fehlt: " + m);
+    await p.locator("#ychart").scrollIntoViewIfNeeded(); const b = await p.locator("#ychart").boundingBox(); await p.mouse.move(b.x + b.width - 14, b.y + 100); check((await p.text("#ychart-r")).includes("Nach 12 Monaten: Training und Essen 106 bis 114 kg"), "Ablesen falsch: " + await p.text("#ychart-r"));
+    await p.focus("#ychart"); await p.keyboard.press("ArrowLeft"); check((await p.text("#ychart-r")).includes("Nach 11 Monaten"), "Pfeiltasten gehen nicht"); await p.shot("jahr-" + width);
+    if (width === 390) { await p.evaluate(() => document.documentElement.dataset.theme = "dark"); await p.shot("jahr-dunkel"); }
+    await p.done();
+  }
+  for (const b of [{ weight: 62, height: 170 }, {}, { weight: 100, height: 170, age: 16 }]) { const p = await open({ profile: profile(b), own: U([it("bug")]) }, "ausblick"), t = await p.text("#out-y"); check(await p.locator("#ychart").count() === 0 && !/NaN|undefined/.test(t) && !/kg weniger/.test(t), "Abnehmkurve ohne Anlass: " + t); await p.done(); }
+}
+
+// Übungen im Sitzen: eigene Vorlagen, zählen nicht als Trainingstag
+async function sitting() {
+  const v = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 };
+  const p = await open({ profile: { ...profile({ weight: 90, height: 180, joints: ["knie"] }), start: "2027-01-04", updated: "2027-01-04", base: v } });
+  check((await p.text("#trk")).includes("am Schreibtisch"), "Kachel Sitzpause fehlt"); await p.click('#trk [data-start="vsitzp"]'); check(!(await p.locator("#v-training").textContent()).includes("X-Bike"), "Sitzpause mit Aufwärmen auf dem X-Bike");
+  for (let i = 0; i < 60 && !(await p.locator("text=Fertig").count() && !(await p.locator("#done,#skip,#go").count())); i++) { const b = p.locator("#done,#go,#skip").first(); if (!await b.count()) break; await b.click(); await p.clock.runFor(41_000); }
+  const s = (await p.state()).sessions; check(s.length === 1 && s[0].type === "S" && s[0].week === 0 && s[0].name === "Sitzpause" && s[0].reps.kext > 0, "Sitzpause falsch gespeichert: " + JSON.stringify(s));
+  await p.goto(URL_ + "#heute"); await p.waitForTimeout(100); const t = await p.text("#v-heute"); check(t.includes("heute schon 1-mal") && t.includes("0/4") && t.includes("Dein Start") && await p.locator('#v-heute [data-start="A"]').count() === 1, "Sitzpause zählt als Training"); await p.shot("sitz-start");
+  await p.goto(URL_ + "#training"); await p.click('[data-tf="sitz"]'); await p.shot("sitz");
+  const [d] = await Promise.all([p.waitForEvent("download"), p.click("[data-sitics]")]), ics = await readFile(await d.path(), "utf8"); check((ics.match(/RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR/g) || []).length === 3 && ics.includes("DTSTART:20270105T100000"), "Erinnerungen falsch");
+  await p.goto(URL_ + "#uebungen"); await p.click('[data-lib="2"]'); check(await p.locator("#libl button:visible").count() === 10, "Filter Im Sitzen falsch"); await p.shot("sitz-lib"); await p.done();
+}
+
+// Dashboard: Tagesziele, Verläufe, Schnelleingabe
+async function board() {
+  const v = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 }, d = i => `2027-01-0${i}`, prof = { ...profile({ weight: 90, height: 180 }), start: "2026-12-28", updated: "2026-12-28", base: v };
+  const data = { profile: prof, sessions: [{ id: "s1", date: d(1), type: "C", week: 1, day: 4, min: 30, reps: { push: 40 }, kcal: 220 }, { id: "s2", date: d(4), type: "A", week: 2, day: 0, min: 30, reps: { push: 40 }, kcal: 200 }, { id: "s3", date: d(4), type: "M", name: "X-Bike", week: 0, day: 0, min: 20, reps: { bike: 1200 }, kcal: 122.5 }], weights: [{ date: "2026-12-28", kg: 91 }, { date: d(4), kg: 90 }], water: { [d(4)]: 1800 }, protein: { [d(4)]: 60 }, fast: { on: true, plan: 14, time: "18:00", cur: { start: new Date(2027, 0, 4, 5, 0).getTime(), seen: 3 }, log: [] } };
+  for (const width of [320, 390, 768, 1366]) {
+    const p = await open(data, "heute", width), t = await p.text(".gauges");
+    check(/1\/4/.test(t) && t.includes("322,5 kcal") && t.includes("1 von 3 Tageszielen") && t.includes("offen: Eiweiß, Trinken"), "Tagesziele falsch: " + t);
+    check((await p.text(".b7")).includes("323") && (await p.text(".k7")).includes("543 kcal") && await p.locator(".spark").count() === 1 && (await p.text("[data-ftile]")).includes("Fettverbrennung"), "Kacheln falsch");
+    await p.click('.quick [data-item="w250"]'); check((await p.text(".gauges")).includes("2 von 3"), "Trinkziel zählt nicht"); await p.evaluate(() => { document.querySelectorAll("#v-heute .exs").forEach(d => d.open = innerWidth >= 900); document.querySelector("#msg").hidden = true; }); await p.shot("board-" + width); await p.done();
+  }
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung", "Einstufungstest", "Fastenphasen", "Jahresausblick", "Im Sitzen", "Dashboard"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves(), testGuide(), fastPhases(), year(), sitting(), board()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");
