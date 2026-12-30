@@ -37,7 +37,7 @@ try {
   await until(() => sh("dumpsys notification --noredact").includes("Fasten bis"), "Laufende Mitteilung fehlt"); await shot("app");
   sh(`am start -W -n ${PKG}/${CLS}.PreviewActivity`); await sleep(1500); await shot("widget");
   // App beenden wie das System es tut. Der Wecker muss trotzdem auslösen
-  sh("input keyevent KEYCODE_HOME"); await sleep(1500); sh(`am kill ${PKG}`); await sleep(500);
+  sh("input keyevent KEYCODE_HOME"); await sleep(1500); sh(`run-as ${PKG} kill -9 $(pidof ${PKG})`); await sleep(1000);
   const alive = (() => { try { return sh(`pidof ${PKG}`).trim(); } catch { return ""; } })(); check(!alive, "App ist beendet: " + alive); check(Date.now() < goal, "Zeitplan: Test war zu langsam, Ziel schon vorbei");
   await until(() => sh("dumpsys notification --noredact").includes("Ziel erreicht"), "Wecker löst bei beendeter App nicht aus", 45);
   console.log(`ok: Wecker nach ${Math.round((Date.now() - goal) / 1000)} s`); sh("cmd statusbar expand-notifications"); await sleep(1500); await shot("mitteilung"); sh("cmd statusbar collapse");
