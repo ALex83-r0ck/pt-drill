@@ -261,11 +261,11 @@ async function tracker() {
 async function templates() {
   const base = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 }, auto = b => ({ ...profile(b), start: "2027-01-04", updated: "2027-01-04", base });
   const cards = async p => p.evaluate(() => [...document.querySelectorAll("#v-training [data-start]")].map(b => [b.dataset.start, b.closest(".card").textContent]));
-  const allCards = async p => { const l = []; for (const k of ["prog", "gym", "cardio", "frei"]) { await p.click(`[data-tf="${k}"]`); l.push(...await cards(p)); } return l; };
+  const allCards = async p => { const l = []; for (const k of ["prog", "gym", "cardio", "frei", "sitz"]) { await p.click(`[data-tf="${k}"]`); l.push(...await cards(p)); } return l; };
   const count = async (body, extra = {}) => { const p = await open({ profile: profile(body), ...extra }, "training"); const c = await allCards(p); check(!c.some(x => /undefined|NaN/.test(x[1])), "Vorlage kaputt"); await p.done(); return c; };
   const G = { weight: 90, height: 180, gym: true }, st = c => c.filter(x => /^v/.test(x[0]));
   const [fit, knee, noLow, shoulder, all, off] = await Promise.all([count(G), count({ ...G, joints: ["knie"] }), count({ ...G, gymLow: false }), count({ ...G, joints: ["schulter"] }), count({ ...G, joints: ["knie", "schulter", "hand", "ruecken"], weight: 120, bikeMax: 100 }), count({ weight: 90, height: 180 })]);
-  check(st(fit).length === 15, "15 Vorlagen erwartet, " + st(fit).length); check(st(off).length === 8, "Ohne Station 8 Vorlagen erwartet, " + st(off).length);
+  check(st(fit).length === 19, "19 Vorlagen erwartet, " + st(fit).length); check(st(off).length === 12, "Ohne Station 12 Vorlagen erwartet, " + st(off).length);
   const has = (c, re) => st(c).filter(x => re.test(x[1])).map(x => x[0]).join();
   check(!has(knee, /Beinstrecker|Beinbeuger|Kniebeugen|Hampelmann|Ausfallschritte/), "Knie: " + has(knee, /Beinstrecker|Beinbeuger|Kniebeugen|Hampelmann/));
   check(!has(noLow, /Rudern sitzend|Kickback|Durchziehen|Bizeps-Curl|Curl am Pult|Seitheben/), "Unterer Seilzug abgewählt, Vorlage nutzt ihn: " + has(noLow, /Rudern sitzend|Kickback|Durchziehen|Bizeps-Curl|Curl am Pult|Seitheben/));
@@ -328,10 +328,10 @@ async function moves() {
   await p.click("#t-move form button"); check((await p.text("#msg")).includes("Kalorien oder Minuten"), "Leerer Eintrag geht durch");
   await p.selectOption("#m-kind", "cross"); await p.fill("#m-kcal", "122.5"); await p.click("#t-move form button"); await p.waitForTimeout(100);
   let s = (await p.state()).sessions; check(s.length === 1 && s[0].kcal === 122.5 && s[0].name === "Crosstrainer" && s[0].week === 0, "Eintrag falsch (Montag ist Krafttag): " + JSON.stringify(s));
-  check((await p.text("#t-move")).includes("122,5 kcal heute") && !(await p.text("#t-move")).includes("0 min"), "Anzeige falsch"); await p.shot("bewegung");
+  check(!(await p.text("#t-move .list")).includes("≈"), "Gerätewert als Schätzung angezeigt"); check((await p.text("#t-move")).includes("122,5 kcal heute") && !(await p.text("#t-move")).includes("0 min"), "Anzeige falsch"); await p.shot("bewegung");
   // Dienstag letzter Woche war Ausdauertag: 20 Minuten X-Bike ohne kcal
   await p.selectOption("#m-kind", "bike"); await p.fill("#m-date", "2026-12-29"); await p.fill("#m-min", "20"); await p.press("#m-min", "Enter"); await p.waitForTimeout(100);
-  s = (await p.state()).sessions; check(s[1].kcal === 150 && s[1].week === 1 && s[1].day === 1 && s[1].reps.bike === 1200, "Nachtrag falsch: " + JSON.stringify(s[1]));
+  s = (await p.state()).sessions; check(s[1].kcal === 150 && s[1].week === 1 && s[1].day === 1 && s[1].est === 1 && s[1].reps.bike === 1200, "Nachtrag falsch: " + JSON.stringify(s[1]));
   await p.goto(URL_ + "#heute"); await p.waitForTimeout(100); check(/122,5 kcal/.test(await p.text("#trk")), "Kachel falsch"); await p.shot("bewegung-start");
   await p.goto(URL_ + "#fortschritt"); await p.waitForTimeout(100); const t = await p.text("#v-fortschritt"); check(/Crosstrainer/.test(t) && t.indexOf("Crosstrainer") < t.indexOf("29.12. · X-Bike") && !/NaN|undefined/.test(t), "Verlauf falsch");
   const [d] = await Promise.all([p.waitForEvent("download"), p.click("#exp")]), file = await d.path(), q = await open(null, "fortschritt"); await q.setInputFiles("#imp", file); await q.waitForFunction(() => document.querySelector("#impmsg")?.textContent.includes("Importiert"));
@@ -389,8 +389,37 @@ async function fastPhases() {
   check((await notes()).at(-1)[0] === "zu" && (await p.state()).fast.log.length === 1, "Ende räumt die Mitteilung nicht weg"); await p.done();
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung", "Einstufungstest", "Fastenphasen"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves(), testGuide(), fastPhases()]);
+// Jahresausblick mit Diagrammen
+async function year() {
+  const v = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 };
+  for (const width of [390, 1366]) {
+    const p = await open({ profile: { ...profile({ weight: 120, height: 180 }), start: "2027-01-04", updated: "2027-01-04", base: v }, tests: [{ id: "t1", date: "2027-01-04", ...v }] }, "ausblick", width);
+    const t = await p.text("#out-y"); check(t.includes("6 bis 14 kg") && t.includes("nur etwa 1 bis 3 kg") && t.includes("17 bis 22") && t.includes("19.000 bis 25.000 kcal") && !/NaN|undefined|Infinity/.test(t), "Jahreswerte falsch: " + t);
+    // Nach 3 Monaten wie die 12-Wochen-Tabelle, danach langsamer
+    const m = await p.evaluate(() => [...document.querySelectorAll("#out-y table")][0].textContent); check(m.includes("Mit Essen"), "Tabelle fehlt: " + m);
+    await p.locator("#ychart").scrollIntoViewIfNeeded(); const b = await p.locator("#ychart").boundingBox(); await p.mouse.move(b.x + b.width - 14, b.y + 100); check((await p.text("#ychart-r")).includes("Nach 12 Monaten: Training und Essen 106 bis 114 kg"), "Ablesen falsch: " + await p.text("#ychart-r"));
+    await p.focus("#ychart"); await p.keyboard.press("ArrowLeft"); check((await p.text("#ychart-r")).includes("Nach 11 Monaten"), "Pfeiltasten gehen nicht"); await p.shot("jahr-" + width);
+    if (width === 390) { await p.evaluate(() => document.documentElement.dataset.theme = "dark"); await p.shot("jahr-dunkel"); }
+    await p.done();
+  }
+  for (const b of [{ weight: 62, height: 170 }, {}, { weight: 100, height: 170, age: 16 }]) { const p = await open({ profile: profile(b), own: U([it("bug")]) }, "ausblick"), t = await p.text("#out-y"); check(await p.locator("#ychart").count() === 0 && !/NaN|undefined/.test(t) && !/kg weniger/.test(t), "Abnehmkurve ohne Anlass: " + t); await p.done(); }
+}
+
+// Übungen im Sitzen: eigene Vorlagen, zählen nicht als Trainingstag
+async function sitting() {
+  const v = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 };
+  const p = await open({ profile: { ...profile({ weight: 90, height: 180, joints: ["knie"] }), start: "2027-01-04", updated: "2027-01-04", base: v } });
+  check((await p.text("#trk")).includes("am Schreibtisch"), "Kachel Sitzpause fehlt"); await p.click('#trk [data-start="vsitzp"]');
+  for (let i = 0; i < 60 && !(await p.locator("text=Fertig").count() && !(await p.locator("#done,#skip,#go").count())); i++) { const b = p.locator("#done,#go,#skip").first(); if (!await b.count()) break; await b.click(); await p.clock.runFor(41_000); }
+  const s = (await p.state()).sessions; check(s.length === 1 && s[0].type === "S" && s[0].week === 0 && s[0].name === "Sitzpause" && s[0].reps.kext > 0, "Sitzpause falsch gespeichert: " + JSON.stringify(s));
+  await p.goto(URL_ + "#heute"); await p.waitForTimeout(100); const t = await p.text("#v-heute"); check(t.includes("heute schon 1-mal") && t.includes("0/4") && t.includes("Dein Start") && await p.locator('#v-heute [data-start="A"]').count() === 1, "Sitzpause zählt als Training"); await p.shot("sitz-start");
+  await p.goto(URL_ + "#training"); await p.click('[data-tf="sitz"]'); await p.shot("sitz");
+  const [d] = await Promise.all([p.waitForEvent("download"), p.click("[data-sitics]")]), ics = await readFile(await d.path(), "utf8"); check((ics.match(/RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR/g) || []).length === 3 && ics.includes("DTSTART:20270105T100000"), "Erinnerungen falsch");
+  await p.goto(URL_ + "#uebungen"); await p.click('[data-lib="2"]'); check(await p.locator("#libl button:visible").count() === 10, "Filter Im Sitzen falsch"); await p.shot("sitz-lib"); await p.done();
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung", "Einstufungstest", "Fastenphasen", "Jahresausblick", "Im Sitzen"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves(), testGuide(), fastPhases(), year(), sitting()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");
