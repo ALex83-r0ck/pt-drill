@@ -345,7 +345,7 @@ async function testGuide() {
     const p = await open({ profile: profile({ weight: 120, height: 180, joints: ["knie"] }) }, "test", width);
     await p.evaluate(() => { window.__f = []; const o = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function () { window.__f.push(this.frequency.value); return o.call(this); }; });
     const beeps = async () => p.evaluate(() => window.__f.splice(0)), t = await p.text("#v-test"), sec = async n => { await p.clock.runFor(n * 1000); };
-    check(/2 Minuten Zeit/.test(t) && /Ohne Zeitlimit, am Stück/.test(t) && /So lange du kannst/.test(t) && /ab 20 kommt die nächste/.test(t) && /schwächeren ein/.test(t) && !/undefined|NaN/.test(t), "Anleitung unvollständig: " + t);
+    check(/2 Minuten Zeit/.test(t) && /Ohne Zeitlimit, am Stück/.test(t) && /So lange du kannst/.test(t) && /ab 20 kommt die nächste/.test(t) && /schwächeren ein/.test(t) && /Nichts da\? Dann an die Wand/.test(t) && !/undefined|NaN/.test(t), "Anleitung unvollständig: " + t);
     check(await p.locator("[data-tt]").count() === 5, "Nicht jede Übung hat einen Startknopf"); await p.shot("test-" + width);
     // Dead Bug: 5 s bereit machen, 2 Minuten, Schlusston
     await p.click('[data-tt="sit"]'); check((await p.text("#tlab")).includes("Bereit machen"), "Vorbereitung fehlt"); await sec(5.3);
