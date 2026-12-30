@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private TextToSpeech tts;
-    private boolean ttsReady, awake;
+    private boolean ttsReady, awake, loaded;
     private ValueCallback<Uri[]> picker;
     private String saveText, saveType;
 
@@ -71,7 +71,10 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         String p = page(i);
-        if (!p.isEmpty()) js("location.hash='" + p + "'");
+        if (p.isEmpty()) return;
+        // Lädt die Seite noch, ginge der Sprung verloren. Dann gleich mit der richtigen Seite laden
+        if (loaded) js("location.hash='" + p + "'");
+        else web.loadUrl(BASE + p);
     }
 
     private void js(String code) {
@@ -157,6 +160,11 @@ public class MainActivity extends Activity {
             String s = r.getUrl().getScheme();
             if ("https".equals(s) || "http".equals(s)) launch(new Intent(Intent.ACTION_VIEW, r.getUrl()));
             return true;
+        }
+
+        @Override
+        public void onPageFinished(WebView v, String url) {
+            loaded = url != null && url.startsWith(BASE);
         }
 
         @Override

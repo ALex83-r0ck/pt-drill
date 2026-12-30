@@ -40,7 +40,7 @@ try {
   sh("input keyevent KEYCODE_HOME"); await sleep(1500); sh(`run-as ${PKG} kill -9 $(pidof ${PKG})`); await sleep(1000);
   const alive = (() => { try { return sh(`pidof ${PKG}`).trim(); } catch { return ""; } })(); check(!alive, "App ist beendet: " + alive); check(Date.now() < goal, "Zeitplan: Test war zu langsam, Ziel schon vorbei");
   await until(() => sh("dumpsys notification --noredact").includes("Ziel erreicht"), "Wecker löst bei beendeter App nicht aus", 45);
-  console.log(`ok: Wecker nach ${Math.round((Date.now() - goal) / 1000)} s`); sh("cmd statusbar expand-notifications"); await sleep(1500); await shot("mitteilung"); sh("cmd statusbar collapse");
+  console.log(`ok: Wecker nach ${Math.round((Date.now() - goal) / 1000)} s`); sh("cmd statusbar expand-notifications"); await sleep(4000); await shot("mitteilung"); sh("cmd statusbar collapse");
   // Tipp auf Fasten öffnet die richtige Seite
   sh(`am start -W -n ${PKG}/${CLS}.MainActivity --es page fasten`);
   const p2 = await (await dev.webView({ pkg: PKG }, { timeout: 60000 })).page(); await p2.waitForSelector("#v-fasten [data-fdial]"); check((await p2.locator("#v-fasten").innerText()).includes("Wecker ausschalten"), "Fastenseite öffnet"); await shot("fasten");
