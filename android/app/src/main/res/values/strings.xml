@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PT Drill</string>
+    <string name="widget_name">PT Drill Tagesüberblick</string>
+    <string name="widget_info">Training, Eiweiß, Trinken, kcal und Fasten auf einen Blick</string>
+    <string name="protein">Eiweiß</string>
+    <string name="water">Trinken</string>
+</resources>

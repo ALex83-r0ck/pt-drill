@@ -1,0 +1,87 @@
+name: Android app
+
+# Baut und prüft die Android-App. Auf main entsteht daraus eine neue Version zum Herunterladen,
+# sobald das Secret ANDROID_KEYSTORE hinterlegt ist (siehe README).
+on:
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  push:
+    branches: [main, "android-**"]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+
+jobs:
+  test:
+    name: App im Emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Emulator und Playwright laden
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$SDK/sdkmanager" --install platform-tools emulator "platforms;android-34" "system-images;android-34;google_apis;x86_64" > sdk.log 2>&1 & A=$!
+          npm install --no-save --no-package-lock playwright@1.63.0 & B=$!
+          (cd android && ./gradlew --no-daemon -q assembleDebug lintDebug) & C=$!
+          wait $B; wait $C; wait $A || { tail -20 sdk.log; exit 1; }
+          echo no | "$SDK/avdmanager" create avd -n test -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+
+      - name: Emulator starten
+        run: |
+          nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device
+          timeout 420 bash -c 'until [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done' || { tail -30 emu.log; exit 1; }
+
+      - name: App prüfen
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          SHOTS=shots-android node android/tests/app.mjs android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Bilder aufheben
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-shots
+          path: shots-android
+          retention-days: 7
+          if-no-files-found: ignore
+
+  release:
+    name: Version veröffentlichen
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Bauen und veröffentlichen
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          VERSION_CODE: ${{ github.run_number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then echo "::warning::Secret ANDROID_KEYSTORE fehlt, es wird keine Version veröffentlicht."; exit 0; fi
+          export KEYSTORE_FILE="$RUNNER_TEMP/key.p12"
+          printf '%s' "${KEYSTORE#*:}" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_FILE"
+          export KEYSTORE_PASS="${KEYSTORE%%:*}"
+          echo "::add-mask::$KEYSTORE_PASS"
+          (cd android && ./gradlew --no-daemon -q assembleRelease)
+          rm -f "$KEYSTORE_FILE"
+          mv android/app/build/outputs/apk/release/app-release.apk pt-drill.apk
+          gh release create "app-$VERSION_CODE" pt-drill.apk --target "$GITHUB_SHA" --title "Android-App 1.$VERSION_CODE" --notes "Datei pt-drill.apk am Handy herunterladen und öffnen. Vorher in der bisherigen App ein Backup sichern."

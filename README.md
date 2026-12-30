@@ -79,6 +79,15 @@ Die Satzlast als Anteil deines Testmaximums:
 
 Die Prozentwerte sind ein Startwert, kein offizieller Standard. Sie werden nach den ersten Wochen im Training angepasst.
 
+## Android-App mit Widget
+
+Im Ordner `android/` liegt eine kleine App, die PT Drill in einem eigenen Fenster zeigt und ergänzt, was der Browser nicht kann: ein Widget (Training, Eiweiß, Trinken, kcal, Fasten), einen Fasten-Wecker bei geschlossener App und Sprachansagen. Inhalte kommen weiter von der Webseite, Änderungen dort brauchen keine neue App.
+
+- **Installieren:** [pt-drill.apk](https://github.com/ALex83-r0ck/pt-drill/releases/latest/download/pt-drill.apk) am Handy laden und öffnen, Installation aus dieser Quelle erlauben. Ab Android 8.
+- **Daten umziehen:** Die App hat einen eigenen Speicher. In der bisherigen Version unter Fortschritt ein Backup sichern, in der App laden, danach nur noch die App nutzen.
+- **Wecker:** ab der Fettverbrennung bei jeder Phase, am Ziel mit dem Weckton des Handys. Zwischen 22 und 7 Uhr still.
+- **Technik:** Java ohne Bibliotheken. Die Seite schickt ihren Stand über `window.PTApp`, die App ändert nichts daran. `.github/workflows/android.yml` prüft sie im Emulator und veröffentlicht auf `main` eine signierte Version. Dafür muss das Secret `ANDROID_KEYSTORE` gesetzt sein (`Passwort:Keystore als Base64`). Geht der Schlüssel verloren, lassen sich Updates nur nach Deinstallation einspielen.
+
 ## Fasten und Training
 
 - Das Essensfenster endet jeden Tag zur selben Zeit und richtet sich nach deiner Trainingszeit. Beispiel 16:8 mit Training um 18 Uhr: an Krafttagen 10 bis 20 Uhr, sonst 12 bis 20 Uhr.
@@ -88,7 +97,7 @@ Die Prozentwerte sind ein Startwert, kein offizieller Standard. Sie werden nach 
 - Fenster und Einheit stehen auch im Wochenplan und in der Kalenderdatei.
 - Während des Fastens zeigt die App, was im Körper ungefähr passiert: Verdauung, Umschalten (ab 4 h), Leberspeicher (8 h), Fettverbrennung (12 h), volle Fettverbrennung (14 h), Ziel. Die Stundengrenzen sind gerundete Orientierung dieser App, die Übergänge sind fließend ([Grundlagen zum Fastenstoffwechsel](https://www.ncbi.nlm.nih.gov/books/NBK534877/)). „Autophagie ab 16 Stunden“ steht bewusst nicht drin, beim Menschen ist das nicht belegt ([Studie 2025](https://pubmed.ncbi.nlm.nih.gov/40345145/)).
 - Bei offener App gibt es zu jeder Phase Ton und Ansage. Bei geschlossener App kann eine Web-App ohne Server nicht zur festen Uhrzeit klingeln. Dafür gibt es Kalendertermine mit Alarm und eine stille Mitteilung mit den Uhrzeiten.
-- Ein Widget auf dem Startbildschirm kann eine Web-App nicht anbieten. Langes Drücken auf das App-Symbol öffnet am Android-Handy Fasten, Tracker oder Training direkt.
+- Ein Widget auf dem Startbildschirm kann eine Web-App nicht anbieten, dafür gibt es die Android-App. Langes Drücken auf das App-Symbol öffnet am Android-Handy Fasten, Tracker oder Training direkt.
 
 Hintergrund: Metaanalysen finden bei Essensfenster plus Krafttraining etwas mehr Fettabbau bei erhaltener Muskelmasse und Kraft ([Nutrients 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11434652/)). Gegenüber einer gleich großen Kalorienreduktion ohne Fastenfenster ist der Vorteil aber klein bis null ([Metaanalyse 2025](https://pubmed.ncbi.nlm.nih.gov/40367516/)). Beim Abnehmen verbessern 1,2 bis 1,6 g Eiweiß pro kg die Körperzusammensetzung ([Übersicht 2015](https://pubmed.ncbi.nlm.nih.gov/25926512/)). Radfahren auf dem Heimtrainer verringerte bei Kniearthrose die Schmerzen ([Luan u. a. 2021](https://pubmed.ncbi.nlm.nih.gov/33167714/)).
 
