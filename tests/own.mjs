@@ -409,7 +409,7 @@ async function year() {
 async function sitting() {
   const v = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 };
   const p = await open({ profile: { ...profile({ weight: 90, height: 180, joints: ["knie"] }), start: "2027-01-04", updated: "2027-01-04", base: v } });
-  check((await p.text("#trk")).includes("am Schreibtisch"), "Kachel Sitzpause fehlt"); await p.click('#trk [data-start="vsitzp"]');
+  check((await p.text("#trk")).includes("am Schreibtisch"), "Kachel Sitzpause fehlt"); await p.click('#trk [data-start="vsitzp"]'); check(!(await p.locator("#v-training").textContent()).includes("X-Bike"), "Sitzpause mit Aufwärmen auf dem X-Bike");
   for (let i = 0; i < 60 && !(await p.locator("text=Fertig").count() && !(await p.locator("#done,#skip,#go").count())); i++) { const b = p.locator("#done,#go,#skip").first(); if (!await b.count()) break; await b.click(); await p.clock.runFor(41_000); }
   const s = (await p.state()).sessions; check(s.length === 1 && s[0].type === "S" && s[0].week === 0 && s[0].name === "Sitzpause" && s[0].reps.kext > 0, "Sitzpause falsch gespeichert: " + JSON.stringify(s));
   await p.goto(URL_ + "#heute"); await p.waitForTimeout(100); const t = await p.text("#v-heute"); check(t.includes("heute schon 1-mal") && t.includes("0/4") && t.includes("Dein Start") && await p.locator('#v-heute [data-start="A"]').count() === 1, "Sitzpause zählt als Training"); await p.shot("sitz-start");
@@ -418,8 +418,20 @@ async function sitting() {
   await p.goto(URL_ + "#uebungen"); await p.click('[data-lib="2"]'); check(await p.locator("#libl button:visible").count() === 10, "Filter Im Sitzen falsch"); await p.shot("sitz-lib"); await p.done();
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung", "Einstufungstest", "Fastenphasen", "Jahresausblick", "Im Sitzen"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves(), testGuide(), fastPhases(), year(), sitting()]);
+// Dashboard: Tagesziele, Verläufe, Schnelleingabe
+async function board() {
+  const v = { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 }, d = i => `2027-01-0${i}`, prof = { ...profile({ weight: 90, height: 180 }), start: "2026-12-28", updated: "2026-12-28", base: v };
+  const data = { profile: prof, sessions: [{ id: "s1", date: d(1), type: "C", week: 1, day: 4, min: 30, reps: { push: 40 }, kcal: 220 }, { id: "s2", date: d(4), type: "A", week: 2, day: 0, min: 30, reps: { push: 40 }, kcal: 200 }, { id: "s3", date: d(4), type: "M", name: "X-Bike", week: 0, day: 0, min: 20, reps: { bike: 1200 }, kcal: 122.5 }], weights: [{ date: "2026-12-28", kg: 91 }, { date: d(4), kg: 90 }], water: { [d(4)]: 1800 }, protein: { [d(4)]: 60 }, fast: { on: true, plan: 14, time: "18:00", cur: { start: new Date(2027, 0, 4, 5, 0).getTime(), seen: 3 }, log: [] } };
+  for (const width of [320, 390, 768, 1366]) {
+    const p = await open(data, "heute", width), t = await p.text(".gauges");
+    check(/1\/4/.test(t) && t.includes("322,5 kcal") && t.includes("1 von 3 Tageszielen") && t.includes("offen: Eiweiß, Trinken"), "Tagesziele falsch: " + t);
+    check((await p.text(".b7")).includes("323") && (await p.text(".k7")).includes("543 kcal") && await p.locator(".spark").count() === 1 && (await p.text("[data-ftile]")).includes("Fettverbrennung"), "Kacheln falsch");
+    await p.click('.quick [data-item="w250"]'); check((await p.text(".gauges")).includes("2 von 3"), "Trinkziel zählt nicht"); await p.evaluate(() => { document.querySelectorAll("#v-heute .exs").forEach(d => d.open = innerWidth >= 900); document.querySelector("#msg").hidden = true; }); await p.shot("board-" + width); await p.done();
+  }
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung", "Einstufungstest", "Fastenphasen", "Jahresausblick", "Im Sitzen", "Dashboard"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves(), testGuide(), fastPhases(), year(), sitting(), board()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");
