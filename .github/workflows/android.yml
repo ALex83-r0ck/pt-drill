@@ -66,6 +66,17 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           SHOTS=shots-android node android/tests/app.mjs android/app/build/outputs/apk/debug/app-debug.apk
 
+      - name: TEMP Bilder ins Protokoll
+        if: always()
+        run: |
+          pip install -q --break-system-packages pillow; cd shots-android && python3 -c "
+          import glob,io,base64
+          from PIL import Image
+          for f in sorted(glob.glob('*.png')):
+              i=Image.open(f).convert('RGB');i.thumbnail((540,1200));b=io.BytesIO();i.save(b,'JPEG',quality=70);t=base64.b64encode(b.getvalue()).decode()
+              [print('IMG',f,t[k:k+4000]) for k in range(0,len(t),4000)]"
+          grep -i 'ptdrill' logcat.txt | grep -iv 'chromium\|GC ' | tail -30
+
       - name: Bilder aufheben
         if: always()
         uses: actions/upload-artifact@v7

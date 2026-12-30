@@ -28,12 +28,12 @@ try {
   // 12-Stunden-Fasten, dessen Ziel in 25 Sekunden erreicht ist
   const goal = await page.evaluate(() => {
     const now = Date.now(), d = new Date(), t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    localStorage.setItem("drill-v1", JSON.stringify({ profile: { kind: "profile", body: { joints: [], weight: 90, height: 180, age: 45 } }, tests: [], sessions: [{ id: "s1", date: t, type: "M", name: "Crosstrainer", week: 0, day: 0, min: 0, reps: {}, kcal: 122.5 }], weights: [], protein: { [t]: 60 }, water: { [t]: 1000 }, fast: { on: true, plan: 12, time: "18:00", note: true, cur: { start: now - 12 * 36e5 + 25000, seen: 2 }, log: [] }, own: { on: true, units: [{ id: "u1", name: "Rücken und Bauch", mix: false, items: [{ e: "bug", sets: 3, v: 10, rest: 60 }] }], days: Array(7).fill("u1") } }));
-    location.reload(); return now + 25000;
+    localStorage.setItem("drill-v1", JSON.stringify({ profile: { kind: "profile", body: { joints: [], weight: 90, height: 180, age: 45 } }, tests: [], sessions: [{ id: "s1", date: t, type: "M", name: "Crosstrainer", week: 0, day: 0, min: 0, reps: {}, kcal: 122.5 }], weights: [], protein: { [t]: 60 }, water: { [t]: 1000 }, fast: { on: true, plan: 12, time: "18:00", note: true, cur: { start: now - 12 * 36e5 + 40000, seen: 2 }, log: [] }, own: { on: true, units: [{ id: "u1", name: "Rücken und Bauch", mix: false, items: [{ e: "bug", sets: 3, v: 10, rest: 60 }] }], days: Array(7).fill("u1") } }));
+    location.reload(); return now + 40000;
   });
   const state = await until(() => { const m = sh(`run-as ${PKG} cat shared_prefs/state.xml`); return m.includes("Crosstrainer") || m.includes("Rücken und Bauch") ? m : null; }, "Stand kommt nicht im Handy an");
   check(/&quot;kcal&quot;:122.5/.test(state) && /&quot;protein&quot;:60/.test(state), "Widget-Daten: " + state);
-  check(sh("dumpsys alarm").includes(PKG), "Wecker gestellt");
+  await until(() => /RTC_WAKEUP[^\n]*de\.ptdrill\.app\.debug/.test(sh("dumpsys alarm")), "Kein Wecker gestellt", 15); console.log("ok: Wecker gestellt");
   await until(() => sh("dumpsys notification --noredact").includes("Fasten bis"), "Laufende Mitteilung fehlt"); await shot("app");
   sh(`am start -W -n ${PKG}/${CLS}.PreviewActivity`); await sleep(1500); await shot("widget");
   // App beenden wie das System es tut. Der Wecker muss trotzdem auslösen
