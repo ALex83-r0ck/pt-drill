@@ -25,6 +25,7 @@ Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpe
 - **Gelenkschonende Stufen:** Liegestütze steigen von der Wand über Arbeitsplatte und Stuhl zum Boden. Ab 20 sauberen Wiederholungen im Test geht es eine Stufe hoch, unter 8 eine runter. Ab BMI 30 gibt es Dead Bug, Vogel-Hund im Stehen und erhöhten Unterarmstütz statt Sit-ups und Boden-Plank, dazu Box-Squats und keine Sprünge.
 - **Startseite als Übersicht:** Training des Tages, dazu Kacheln für Eiweiß, Trinken, Gewicht und Fasten. Die Übungsliste klappt am Handy auf Wunsch auf. Testwerte und Programmverlauf stehen unter Fortschritt.
 - **Tracker:** Eiweiß aus 18 Lebensmitteln antippen (Shake, Quark, Eier, Tofu …) oder selbst eintragen, dazu sechs Getränke. Einträge von heute lassen sich zurücknehmen, die letzten 7 Tage stehen als Diagramm darunter. Eiweißziel: 1,6 g pro kg, bei höherem Gewicht auf ein angepasstes Körpergewicht gerechnet. Trinkziel: rund 1,5 l (Richtwert der DGE, einstellbar), an Trainingstagen ein halber Liter mehr. Die Eiweißwerte sind gerundet, genauer steht es auf der Packung.
+- **Bewegung und Kalorien:** Training außerhalb der App nachtragen (X-Bike, Crosstrainer, Gehen, Schwimmen …) mit verbrannten kcal, Minuten und Datum. Ohne kcal schätzt die App aus Minuten und Gewicht. Zählt für Statistik und Wochenserie, an einem Ausdauertag auch im 12-Wochen-Plan (ab 15 Minuten, ohne Minutenangabe ab 100 kcal).
 - **Gewicht:** Verlauf mit 4-Wochen-Trend.
 - **Fastentracker:** 12:12, 14:10 oder 16:8, abgestimmt auf den Trainingsplan. Details unten.
 - **Workout-Timer:** Übung und Zielzahl Satz für Satz, automatische Pausen mit Countdown-Piepen und deutscher Sprachansage. Die tatsächlich geschafften Wiederholungen trägst du mit +/− ein. Der Timer rechnet mit der Uhrzeit und stimmt deshalb auch nach einer Weile im Hintergrund. Ein laufendes Training übersteht ein Neuladen (bis zu 3 Stunden).
@@ -46,6 +47,8 @@ Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpe
 | Sit-ups (Rücken oder BMI ab 30: Dead Bug) | Wiederholungen in 2 Minuten |
 | Unterarmstütz (BMI ab 30 oder Schulter: erhöht) | Haltezeit in Sekunden |
 | Burpees (Knie oder Schulter: Knieheben 1 Minute, BMI ab 30: Knieheben, Alter: Step-back-Burpees) | Wiederholungen in 3 Minuten |
+
+Jede Übung zeigt, wie lange und bis wann sie geht, und hat einen Startknopf: 5 Sekunden bereit machen, Startsignal, Ansage zur Halbzeit und 10 Sekunden vor Schluss, dreifacher Ton am Ende. Beim Unterarmstütz trägt die Stoppuhr die Sekunden selbst ein. Dazu gibt es eine Pausenuhr mit 3 Minuten.
 
 Neu getestet wird am Samstag der Wochen 4, 8 und 12. Der Freitag davor ist frei, damit du ausgeruht testest. Danach passt sich der Plan an.
 
