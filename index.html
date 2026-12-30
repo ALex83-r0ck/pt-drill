@@ -239,6 +239,7 @@ label.btn:focus-within{outline:2px solid var(--tan);outline-offset:2px}
 .pbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:12px 0}.pbar i{display:block;height:100%;background:var(--ok)}
 .trk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .trk>div:not([data-ftile]),[data-ftile]>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shade);display:grid;gap:10px;align-content:space-between}
+.trk>.wide{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center}.trk>.wide .t{grid-template-columns:52px minmax(0,1fr);justify-items:start;text-align:left}
 .trk .t{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;text-align:left;background:none;border:0;padding:0;min-height:52px;color:var(--ink);box-shadow:none;letter-spacing:0}
 .trk .t>svg{width:52px;height:52px}.trk .t .rg{transform:rotate(-90deg)}
 .trk .t span{font-size:14px;color:var(--mute);font-weight:500;line-height:1.3}.trk .t b{display:block;font:700 21px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
@@ -646,7 +647,7 @@ const PCT=[.55,.6,.65,.5,.65,.7,.75,.55,.75,.8,.85,0];
 const DL=w=>w===4||w===8||w===12; // Entlastung mit Test am Samstag
 // Mo..So: Krafttage mit mindestens einem Tag Abstand, dazwischen Ausdauer oder Ruhe
 const SLOTS=["A","L","B","R","C","R","R"];
-const NAMES={A:"Kraft",B:"Zirkel",C:"Pyramide",L:"Ausdauer",R:"Ruhe",T:"Test",U:"Eigene Einheit",K:"Kurzprogramm"};
+const NAMES={A:"Kraft",B:"Zirkel",C:"Pyramide",L:"Ausdauer",R:"Ruhe",T:"Test",U:"Eigene Einheit",K:"Kurzprogramm",M:"Bewegung"};
 const SHORT={A:"Kraft",B:"Zirkel",C:"Pyra.",L:"Ausd.",R:"Ruhe",T:"Test"};
 const nameT=x=>x.name||NAMES[x.type]||"";
 // Testwoche: Freitag frei, damit du am Samstag ausgeruht testest
@@ -1076,7 +1077,32 @@ function untrack(i){
  if(x.g)S.protein={...S.protein,[t]:Math.max(0,proteinToday()-x.g)};if(x.ml)S.water={...S.water,[t]:Math.max(0,waterToday()-x.ml)};
  S.items={date:t,l:itemsToday().filter((_,j)=>j!==i)};save();render();
 }
-const TI={kg:'<path d="M5 8h14l1.5 12h-17zM9 8a3 3 0 0 1 6 0M12 12v4"/>',uhr:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',min:'<circle cx="12" cy="14" r="7"/><path d="M12 14v-4M9.5 3h5"/>'};
+/* Bewegung außerhalb der App: eine Einheit vom Typ "M" mit eigenen kcal. Name, MET für die Schätzung ohne kcal, Übung für die Statistik */
+const MOVE={bike:["X-Bike",5,"bike"],cross:["Crosstrainer",5],walk:["Gehen",4.3,"walk"],run:["Laufen",7,"run"],rad:["Radfahren draußen",6],swim:["Schwimmen",6],misc:["Sonstiges",4]};
+const kc1=x=>String(Math.round(x*10)/10).replace(".",","),sumKcal=l=>l.reduce((a,x)=>a+kcalOf(x),0);
+const sessOn=d=>S.sessions.filter(x=>x.date===d);
+function addMove(k,kcal,min,date){
+ const [name,met,ex]=MOVE[k],est=!kcal,w=!ownOn()&&S.profile?.base?weekOf(date):0,d=dayIdx(parse(date));
+ if(est)kcal=Math.round(met*(body().weight||75)*min/60);
+ // An einem Ausdauertag zählt sie im 12-Wochen-Plan, wenn sie lang genug war
+ const fits=w>=1&&w<=12&&slotOf(w,d)==="L"&&(min>=15||!min&&kcal>=100);
+ S.sessions.push({id:"s"+Date.now(),date,type:"M",name,week:fits?w:0,day:d,min,reps:ex&&min?{[ex]:min*60}:{},kcal});save();
+ notify(`${name}: ${est?"etwa ":""}${kc1(kcal)} kcal eingetragen.${fits?" Zählt als Ausdauereinheit in deinem Plan.":""}`);render();
+}
+function moveCard(){
+ const t=ymd(new Date()),l=sessOn(t);
+ return `<div class="card" id="t-move"><div class="row sp"><h3>Bewegung und Kalorien</h3><span class="chip">${kc1(sumKcal(l))} kcal heute</span></div>
+ ${l.length?`<ul class="list">${l.map(x=>`<li><span>${esc(nameT(x))}</span><span class="row"><b>${x.min?`${x.min} min · `:""}${kc1(kcalOf(x))} kcal</b><button class="x" data-del="${esc(x.id)}" aria-label="${esc(nameT(x))} löschen">×</button></span></li>`).join("")}</ul>`:""}
+ <form data-mform style="display:grid;gap:10px;margin-top:10px"><div class="f2"><div><label class="lab" for="m-kind">Was</label><select id="m-kind" name="kind">${Object.entries(MOVE).map(([k,[n]])=>`<option value="${k}" ${k===ui.mk?"selected":""}>${n}</option>`).join("")}</select></div>
+ <div><label class="lab" for="m-date">Wann</label><input id="m-date" name="date" type="date" value="${t}" max="${t}" required></div>
+ <div><label class="lab" for="m-kcal">Verbrannte kcal</label><input id="m-kcal" name="kcal" type="number" inputmode="decimal" step="0.1" min="1" max="5000" placeholder="z. B. 122,5"></div>
+ <div><label class="lab" for="m-min">Minuten</label><input id="m-min" name="min" type="number" inputmode="numeric" min="1" max="600" placeholder="falls bekannt"></div></div><button>Eintragen</button></form>
+ <p class="note">Eins von beiden reicht. Ohne Kalorien schätzt die App sie aus Minuten und Gewicht. Trainings mit der App stehen schon drin, trag sie nicht doppelt ein. Anzeigen an Geräten sind nur grobe Schätzungen, oft zu hoch.</p></div>`;
+}
+document.addEventListener("submit",e=>{if(!("mform" in e.target.dataset))return;const f=e.target,kcal=Math.round(Number(f.kcal.value)*10)/10||0,min=Math.round(Number(f.min.value))||0,date=f.date.value;
+ if(!kcal&&!min)return notify("Trag Kalorien oder Minuten ein.");if(!isDate(date)||date>ymd(new Date()))return notify("Das Datum darf nicht in der Zukunft liegen.");
+ ui.mk=f.kind.value;addMove(f.kind.value,kcal,min,date)});
+const TI={flamme:'<path d="M12 3c1 4 5 5.5 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.500 1 2 1.500 2C11 8.500 10.500 6 12 3z"/>',kg:'<path d="M5 8h14l1.5 12h-17zM9 8a3 3 0 0 1 6 0M12 12v4"/>',uhr:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',min:'<circle cx="12" cy="14" r="7"/><path d="M12 14v-4M9.5 3h5"/>'};
 const tIcon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${TI[k]}</svg>`,tRing=(f,c)=>ring(f,52,6,c).replace("<svg ",'<svg class="rg" ');
 const tile=(go,pic,name,val,sub,btn)=>`<div><button class="t" data-go="${go}">${pic}<span>${name}<b>${val}</b>${sub}</span></button>${btn}</div>`;
 function fastTile(){
@@ -1091,7 +1117,8 @@ function trackTiles(){
  return `<div class="trk" id="trk">${tile("tracker",tRing(g?x/g:0,"var(--ok)"),"Eiweiß",`${x} g`,g?`von ${g} g`:"heute",`<button data-go="tracker">Eintragen</button>`)}
  ${tile("tracker",tRing(w/wg,"var(--ok)"),"Trinken",`${liter(w)} l`,`von ${liter(wg)} l`,`<button data-item="w250">+ 250 ml</button>`)}
  ${tile("tracker",tIcon("kg"),"Gewicht",l?`${kg1(l.kg)} kg`:"–",!l?"noch offen":ago>=7?`vor ${ago} Tagen`:tr!=null&&Math.abs(tr)>=.1?`${tr<0?"−":"+"}${kg1(Math.abs(tr))} kg/Wo.`:ago?`vor ${ago} ${ago===1?"Tag":"Tagen"}`:"heute",`<button class="ghost" data-go="tracker" data-to="w-kg">${!l||ago>=7?"Jetzt wiegen":"Eintragen"}</button>`)}
- ${fastBlock()?tile("fortschritt",tIcon("min"),"Training",`${S.sessions.filter(s=>s.date>=mon).reduce((a,s)=>a+(s.min||0),0)} min`,"diese Woche",`<button class="ghost" data-go="fortschritt">Verlauf</button>`):`<div data-ftile style="display:contents">${fastTile()}</div>`}</div>`;
+ ${fastBlock()?tile("fortschritt",tIcon("min"),"Training",`${S.sessions.filter(s=>s.date>=mon).reduce((a,s)=>a+(s.min||0),0)} min`,"diese Woche",`<button class="ghost" data-go="fortschritt">Verlauf</button>`):`<div data-ftile style="display:contents">${fastTile()}</div>`}
+ ${tile("tracker",tIcon("flamme"),"Verbrannt heute",`${kc1(sumKcal(sessOn(ymd(new Date()))))} kcal`,`diese Woche ${Math.round(sumKcal(S.sessions.filter(x=>x.date>=mon)))} kcal`,`<button class="ghost" data-go="tracker" data-to="m-kcal">Eintragen</button>`).replace("<div>",'<div class="wide">')}</div>`;
 }
 const pbar=(x,g,n)=>`<div class="pbar" role="progressbar" aria-label="${n}" aria-valuemin="0" aria-valuemax="${g}" aria-valuenow="${Math.min(x,g)}"><i style="width:${Math.min(100,x/g*100)}%"></i></div>`;
 const foodBtn=(k,[n,d,g,ml])=>`<button data-item="${k}"><b>${n}</b><span>${d}${g?` · ${g} g Eiweiß`:""}</span></button>`;
@@ -1104,7 +1131,7 @@ function vTrack(){
  <details class="exs" id="moreeat" ${open?"open":""}><summary>Mehr Lebensmittel</summary><div class="food">${E.slice(8).map(([k,v])=>foodBtn(k,v)).join("")}</div></details>
  <form data-gform class="row" style="margin-top:6px"><label class="lab" for="g-own" style="margin:0">Eigener Wert</label><input id="g-own" name="g" type="number" inputmode="numeric" min="1" max="200" required placeholder="g Eiweiß" style="width:120px"><button class="ghost">Eintragen</button></form>
  <p class="note">Gerundete Werte pro Portion. Auf der Packung steht es genauer, vor allem bei Shakes und Riegeln.</p></div></div>
- <div class="stack"><div class="card" id="t-drink"><div class="row sp"><h3>Trinken</h3><span class="chip ${w>=wg?"ok":""}">${liter(w)} von ${liter(wg)} l</span></div>${pbar(w,wg,"Trinken")}
+ <div class="stack">${moveCard()}<div class="card" id="t-drink"><div class="row sp"><h3>Trinken</h3><span class="chip ${w>=wg?"ok":""}">${liter(w)} von ${liter(wg)} l</span></div>${pbar(w,wg,"Trinken")}
  <div class="food">${Object.entries(DRINK).map(([k,v])=>foodBtn(k,v)).join("")}</div>
  <div class="lab" style="margin-top:14px">Grundmenge pro Tag</div><div class="seg" role="group" aria-label="Grundmenge pro Tag">${WGOALS.map(v=>`<button data-wgoal="${v}" aria-selected="${v===(S.wgoal||1500)}">${liter(v)} l</button>`).join("")}</div>
  <p class="note">An Trainingstagen kommt ein halber Liter dazu. Die DGE nennt rund 1,5 l als Richtwert, Kaffee und Tee zählen mit. Bei Herz- oder Nierenerkrankung gilt die Menge aus der Arztpraxis.</p></div>
@@ -1637,9 +1664,9 @@ function drawCharts(){
  lineChart($("chart"),T.map(t=>fmt(t.date)),tv,{hi:tv.length>1?tv.lastIndexOf(Math.max(...tv)):-1});
  const W=weights().slice(-30);if(W.length)lineChart($("gchart"),W.map(x=>fmt(x.date)),W.map(x=>x.kg),{lo:Math.floor((Math.min(...W.map(x=>x.kg))-2)/5)*5});
  const wk=[],mon=monday(new Date());for(let i=9;i>=0;i--){const d=new Date(mon);d.setDate(mon.getDate()-i*7);wk.push(ymd(d))}
- const wv=wk.map(k=>S.sessions.filter(s=>wkey(s.date)===k).reduce((a,s)=>a+(ui.wm==="kcal"?kcalOf(s):(s.min||0)),0));
+ const wv=wk.map(k=>S.sessions.filter(s=>wkey(s.date)===k).reduce((a,s)=>a+(ui.wm==="kcal"?kcalOf(s):(s.min||0)),0)).map(Math.round);
  barChart($("wchart"),wk.map(k=>fmt(k).slice(0,6)),wv,(ui.wm==="kcal"?"kcal":"Minuten")+" pro Woche, letzte 10 Wochen");
- const xe=ui.xex,ss=[...S.sessions].filter(s=>s.reps?.[xe]).sort((a,b)=>a.id.localeCompare(b.id));
+ const xe=ui.xex,ss=[...S.sessions].filter(s=>s.reps?.[xe]).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
  const xv=ss.map(s=>GYM[xe]?Math.round(pinKg(s.pin?.[xe]||1)*10)/10:s.reps[xe]);
  lineChart($("xchart"),ss.map(s=>fmt(s.date)),xv,{hi:xv.length>1?xv.lastIndexOf(Math.max(...xv)):-1});
 }
@@ -1647,7 +1674,7 @@ function drawCharts(){
 /* ----- Fortschritt ----- */
 function vFort(){
  const el=$("v-fortschritt"),T=[...S.tests].sort(byId),m=ui.metric,Tm=testsOf(m);
- const mins=S.sessions.reduce((a,s)=>a+(s.min||0),0),kc=S.sessions.reduce((a,s)=>a+kcalOf(s),0),str=streak(),got=earned(),bt=bests();
+ const mins=S.sessions.reduce((a,s)=>a+(s.min||0),0),kc=Math.round(sumKcal(S.sessions)),str=streak(),got=earned(),bt=bests();
  const tdef=TESTS.find(t=>t[0]===m)||TESTS[0],first=Tm[0]?.[m],last=Tm[Tm.length-1]?.[m];
  const tot=totals(),xs=Object.keys(tot).filter(known).sort((a,b)=>tot[b]-tot[a]);
  if(!xs.includes(ui.xex))ui.xex=xs[0];
@@ -1671,7 +1698,7 @@ function vFort(){
  <div class="card" style="margin-top:16px"><div class="row sp"><h3>Abzeichen</h3><span class="note">${got.size} von ${BADGES.length}</span></div>
  <div class="badges">${BADGES.map(([id,n,d])=>`<div class="badge ${got.has(id)?"on":""}">${CHEV}<b>${n}</b><span>${d}</span><small>${got.has(id)?"erreicht":"offen"}</small></div>`).join("")}</div></div>
  <div class="top2" style="margin-top:16px"><div class="card"><h3>Rekorde</h3><ul class="list">${TESTS.map(([k,n,,e])=>`<li><span>${EX[e].n} <span class="note">Test</span></span><b>${bt[k]||"–"}${bt[k]&&k==="plank"?" s":""}</b></li>`).join("")}${xs.map(k=>`<li><span>${nameOf(k)} <span class="note">in einer Einheit, ${fmt(bestS[k].d)}</span></span><b>${bestS[k].v}${unitOf(k)}</b></li>`).join("")}</ul></div>
- <div class="card"><h3>Letzte Einheiten</h3>${S.sessions.length?`<ul class="list">${[...S.sessions].sort((a,b)=>b.id.localeCompare(a.id)).slice(0,12).map(s=>`<li><span>${fmt(s.date)} · ${esc(nameT(s))}${s.week?` · W${s.week}`:""}</span><span class="row"><b>${s.min} min · ${kcalOf(s)} kcal</b><button class="x" data-del="${esc(s.id)}" aria-label="Einheit vom ${fmt(s.date)} löschen">×</button></span></li>`).join("")}</ul>`:'<p class="mute">Noch keine Einheit absolviert.</p>'}</div></div>
+ <div class="card"><h3>Letzte Einheiten</h3>${S.sessions.length?`<ul class="list">${[...S.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,12).map(s=>`<li><span>${fmt(s.date)} · ${esc(nameT(s))}${s.week?` · W${s.week}`:""}</span><span class="row"><b>${s.min||s.type!=="M"?`${s.min} min · `:""}${kc1(kcalOf(s))} kcal</b><button class="x" data-del="${esc(s.id)}" aria-label="Einheit vom ${fmt(s.date)} löschen">×</button></span></li>`).join("")}</ul>`:'<p class="mute">Noch keine Einheit absolviert.</p>'}</div></div>
  <div class="card" style="margin-top:16px"><h3>Alle Tests</h3><div class="scroll"><table><thead><tr><th>Datum</th>${TESTS.map(([,,,e])=>`<th>${EX[e].n}</th>`).join("")}</tr></thead><tbody>${T.slice().reverse().map(t=>`<tr><td>${fmt(t.date)}</td>${TESTS.map(([k])=>`<td>${Number(t[k])||0}${testVal(t,k)==null&&known(t.ex?.[k])?`<br><span class="note">${nameOf(t.ex[k])}</span>`:""}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>
  <div class="card" style="margin-top:16px"><h3>Daten sichern</h3><p class="mute">Deine Daten liegen nur im Speicher dieses Browsers. ${bak().date?`Letztes Backup: ${fmt(bak().date)}`:"Noch kein Backup"}. Damit kannst du auch auf ein anderes Gerät umziehen.</p>
  <div class="row"><button id="exp">Backup herunterladen</button><label class="btn" for="imp">Backup laden<input type="file" id="imp" accept="application/json,.json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
@@ -1735,7 +1762,7 @@ document.addEventListener("click",e=>{
  if(b.dataset.start){beep(1,1);return startWorkout(b.dataset.start,b.dataset.w?+b.dataset.w:undefined,b.dataset.d?+b.dataset.d:undefined)}
  if(b.dataset.wk){ui.view=Math.max(1,Math.min(12,(ui.view||curWeek())+ +b.dataset.wk));return vPlan()}
  if(b.dataset.m){ui.metric=b.dataset.m;return vFort()}
- if(b.dataset.del){if(!arm(b,"Löschen?"))return;S.sessions=S.sessions.filter(s=>s.id!==b.dataset.del);save();return vFort()}
+ if(b.dataset.del){if(!arm(b,"Löschen?"))return;S.sessions=S.sessions.filter(s=>s.id!==b.dataset.del);save();return render()}
  if("restart" in b.dataset){if(!arm(b,"Woche 1 startet neu. Nochmal drücken"))return;
   // Einheiten aus dieser Kalenderwoche gehören ab jetzt zu Woche 1
   const start=ymd(monday(new Date()));S.sessions.forEach(s=>{if(s.date>=start&&s.week)s.week=1});S.profile={...S.profile,start};ui.view=null;save();return render()}
@@ -1838,7 +1865,7 @@ function cleanOwn(x){
  if(!Array.isArray(x?.units))return null;
  const units=x.units.filter(u=>/^u\d+$/.test(u?.id)).slice(0,20).map(u=>({id:u.id,name:cleanName(u.name),mix:!!u.mix,items:(Array.isArray(u.items)?u.items:[]).filter(i=>Object.hasOwn(EX,i?.e)).slice(0,15).map(i=>({e:i.e,sets:Math.max(1,num(i.sets,8)),v:cleanV(i.e,i.v),rest:RESTS.includes(i.rest)?i.rest:60}))}));
  return {on:!!x.on,units,days:DN.map((_,i)=>units.some(u=>u.id===x.days?.[i])||/^v[a-z]+$/.test(x.days?.[i])?x.days[i]:null)}}
-function cleanSession(x){if(!/^s\d+$/.test(x?.id)||!isDate(x.date)||!Object.hasOwn(NAMES,x.type))return null;const reps={};for(const k in (x.reps||{}))if(known(k))reps[k]=num(x.reps[k]);return{id:x.id,date:x.date,type:x.type,week:Math.min(12,num(x.week)),...(/^(u\d+|v[a-z]+)$/.test(x.unit)?{unit:x.unit,name:cleanName(x.name)}:{}),...(x.pin?{pin:cleanPins(x.pin)}:{}),day:Math.min(6,num(x.day)),min:num(x.min,1440),reps,...(x.kcal!=null?{kcal:num(x.kcal,5000)}:{}),...(x.pain!=null?{pain:Math.min(10,num(x.pain))}:{})}}
+function cleanSession(x){if(!/^s\d+$/.test(x?.id)||!isDate(x.date)||!Object.hasOwn(NAMES,x.type))return null;const reps={};for(const k in (x.reps||{}))if(known(k))reps[k]=num(x.reps[k]);return{id:x.id,date:x.date,type:x.type,week:Math.min(12,num(x.week)),...(/^(u\d+|v[a-z]+)$/.test(x.unit)?{unit:x.unit,name:cleanName(x.name)}:x.type==="M"?{name:cleanName(x.name)}:{}),...(x.pin?{pin:cleanPins(x.pin)}:{}),day:Math.min(6,num(x.day)),min:num(x.min,1440),reps,...(x.kcal!=null?{kcal:Math.min(5000,Math.max(0,Math.round(Number(x.kcal)*10)/10||0))}:{}),...(x.pain!=null?{pain:Math.min(10,num(x.pain))}:{})}}
 function cleanBody(b){if(!b||typeof b!=="object")return undefined;const o={joints:(Array.isArray(b.joints)?b.joints:[]).filter(j=>JOINTS.some(x=>x[0]===j)),bike:b.bike!==false};
  if(b.bikeMax)o.bikeMax=Math.min(300,Math.max(50,num(b.bikeMax)));if(b.gym)o.gym=true;if(b.gymLow===false)o.gymLow=false;if(b.five)o.five=true;if(b.gymMax)o.gymMax=Math.min(300,Math.max(50,num(b.gymMax)));if(b.row==="towel")o.row="towel";if(b.lvl!=null&&b.lvl!=="")o.lvl=Math.min(3,num(b.lvl));
  if(b.age)o.age=Math.min(100,Math.max(10,num(b.age)));if(b.weight)o.weight=Math.min(300,Math.max(30,Math.round(Number(b.weight)*10)/10||30));if(b.height)o.height=Math.min(230,Math.max(120,num(b.height)));return o}
