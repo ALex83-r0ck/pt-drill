@@ -1544,7 +1544,7 @@ function paint(){const c=$("cnt"),a=ui.active;if(!c||!a)return;c.textContent=clo
 // Was genau zu tun ist, wie lange und wann Schluss ist. Ein Soll gibt es nicht, die Zahl ist der Startwert für den Plan
 function testHow(k,e,secs){
  const min=secs/60,L=lvl();
- if(k==="plank")return `<b>So lange du kannst.</b> Die Stoppuhr läuft hoch. Stopp, sobald die Hüfte durchhängt oder du die Luft anhältst.${e==="eplank"?" <b>Wo?</b> Unterarme auf Tisch, Arbeitsplatte, Fensterbank oder Sofalehne. Nichts da? Dann an die Wand: Unterarme anlegen, Füße gut einen Schritt zurück. Nimm bei jedem Test dieselbe Stelle, sonst passt der Vergleich nicht.":""}`;
+ if(k==="plank")return `<b>So lange du kannst.</b> Die Stoppuhr läuft hoch. Stopp, sobald die Hüfte durchhängt oder du die Luft anhältst.${e==="eplank"?" <b>Wo?</b> Unterarme auf eine fest verbaute Arbeitsplatte, nichts, was kippen oder rutschen kann. Nichts da? Dann an die Wand: Unterarme anlegen, Füße gut einen Schritt zurück. Nimm bei jedem Test dieselbe Stelle, sonst passt der Vergleich nicht.":""}`;
  if(secs)return `<b>${min} ${min===1?"Minute":"Minuten"} Zeit.</b> So viele saubere Wiederholungen wie möglich${e==="march"?", jedes Knie zählt einzeln":e==="bug"?", jedes Strecken zählt einzeln":""}. Kurz ausruhen ist erlaubt, die Uhr läuft weiter.`;
  const base=`<b>Ohne Zeitlimit, am Stück.</b> Mach weiter, bis die nächste Wiederholung nicht mehr sauber geht. Keine Pause dazwischen.`;
  return base+(k==="push"?` Zur Einordnung: ${L>0?`unter ${DOWN} wird es eine Stufe leichter, `:""}${L<lvlMax()?`${L>0?DOWN+" bis "+(UP-1):"bis "+(UP-1)} passt die Stufe, ab ${UP} kommt die nächste.`:`ab ${DOWN} passt die Stufe.`}`:e==="doorrow"?" Teste beide Arme und trag den schwächeren ein.":"");
