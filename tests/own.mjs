@@ -371,7 +371,7 @@ async function fastPhases() {
     window.__n = []; Notification.requestPermission = async () => "granted"; Object.defineProperty(Notification, "permission", { get: () => "granted" });
     navigator.serviceWorker.getRegistration = async () => ({ showNotification: async (t, x) => { window.__n.push([t, x]); }, getNotifications: async () => [{ close: () => window.__n.push(["zu"]) }] });
   });
-  const now = () => p.text("[data-fphase] .fnow"), beeps = () => p.evaluate(() => window.__f.splice(0)), notes = () => p.evaluate(() => window.__n.splice(0)), jump = async h => { await p.clock.fastForward(h * 3600_000); await p.waitForTimeout(80); };
+  const now = () => p.text("[data-fphase] .fnow"), beeps = () => p.evaluate(() => window.__f.splice(0)), notes = () => p.evaluate(() => window.__n.splice(0)), jump = async h => { await p.clock.fastForward(h * 3600_000); await p.clock.runFor(900); await p.waitForTimeout(80); };
   await p.click('#v-fasten [data-f="start"]'); check((await now()).includes("Verdauung"), "Erste Phase fehlt");
   await p.click('[data-f="note"]'); await p.waitForTimeout(80); let n = await notes(); check(n.at(-1)[0] === "Fasten bis Di 10:00 Uhr" && n.at(-1)[1].silent && /Fettverbrennung Di 06:00/.test(n.at(-1)[1].body), "Mitteilung falsch: " + JSON.stringify(n));
   const [d] = await Promise.all([p.waitForEvent("download"), p.click('[data-f="ics"]')]), ics = await readFile(await d.path(), "utf8");
@@ -430,8 +430,23 @@ async function board() {
   }
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung", "Einstufungstest", "Fastenphasen", "Jahresausblick", "Im Sitzen", "Dashboard"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves(), testGuide(), fastPhases(), year(), sitting(), board()]);
+// Android-App: Die Seite spricht mit der Brücke statt mit dem Browser
+async function bridge() {
+  const p = await open({ profile: { ...profile({ weight: 90, height: 180 }), start: "2027-01-04", updated: "2027-01-04", base: { push: 12, pull: 8, sit: 20, plank: 30, burp: 30 } }, fast: { on: true, plan: 16, time: "18:00", cur: null, log: [] } }, "heute");
+  await p.addInitScript(() => { const l = window.__na = []; let ok = false; window.PTApp = { sync: j => l.push(["sync", JSON.parse(j)]), save: (...a) => { l.push(["save", ...a]); setTimeout(() => window.ptSaved(true)); }, say: t => l.push(["say", t]), awake: b => l.push(["awake", b]), canNotify: () => ok, askNotify: () => { ok = true; setTimeout(() => window.ptNotify(true)); } }; });
+  const last = async k => p.evaluate(k => window.__na.filter(x => x[0] === k).at(-1), k), wait = () => p.clock.runFor(400);
+  await p.reload(); await wait(); let [, s] = await last("sync");
+  check(s.day === "2027-01-04" && s.days.length === 14 && s.days[0].train === "Kraft" && s.days[1].train === "Ausdauer" && s.days[3].train === "Ruhetag" && s.days[0].water === 2000 && s.days[3].water === 1500 && !s.done && s.fast === null, "Widget-Daten falsch: " + JSON.stringify(s));
+  await p.click('.quick [data-item="w250"]'); await wait(); check((await last("sync"))[1].water === 250, "Trinken fehlt im Widget");
+  await p.goto(URL_ + "#fasten"); await p.click('#v-fasten [data-f="start"]'); await p.click('[data-f="note"]'); await wait(); s = (await last("sync"))[1];
+  check(s.alarm && s.fast.phases.length === 6 && s.fast.phases.at(-1).goal && s.fast.phases.at(-1).at === s.fast.end && s.fast.end - s.fast.start === 16 * 36e5, "Wecker falsch: " + JSON.stringify(s));
+  check((await p.text("#v-fasten")).includes("Wecker ausschalten") && await p.locator('[data-f="ics"]').count() === 0, "Weckerkarte falsch"); await p.shot("app-fasten");
+  await p.goto(URL_ + "#fortschritt"); await p.click("#exp"); await wait(); const f = await last("save"); check(f[2] === "application/json" && JSON.parse(f[3]).app === "pt-drill" && (await p.text("#msg")).includes("Backup erstellt"), "Backup in der App falsch");
+  await p.goto(URL_ + "#fasten"); await p.click('#v-fasten [data-f="stop"]'); await p.click('#v-fasten [data-f="stop"]'); await wait(); check((await last("sync"))[1].fast === null, "Ende kommt nicht an"); await p.done();
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung", "Einstufungstest", "Fastenphasen", "Jahresausblick", "Im Sitzen", "Dashboard", "Android-Brücke"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves(), testGuide(), fastPhases(), year(), sitting(), board(), bridge()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");

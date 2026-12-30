@@ -1,0 +1,42 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "de.ptdrill.app"
+    compileSdk 34
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId "de.ptdrill.app"
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv("VERSION_CODE") ?: "1") as int)
+        versionName "1." + versionCode
+    }
+    // Der Schlüssel liegt nur als Secret bei GitHub. Ohne ihn wird keine Release-Version gebaut
+    def key = System.getenv("KEYSTORE_FILE")
+    signingConfigs {
+        release {
+            if (key) {
+                storeFile file(key)
+                storePassword System.getenv("KEYSTORE_PASS")
+                keyAlias "ptdrill"
+                keyPassword System.getenv("KEYSTORE_PASS")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            buildConfigField "String", "BASE", '"https://alex83-r0ck.github.io/pt-drill/"'
+            if (key) signingConfig signingConfigs.release
+        }
+        // Testversion: eigener Name, lädt die Seite vom Rechner neben dem Emulator
+        debug {
+            applicationIdSuffix ".debug"
+            buildConfigField "String", "BASE", '"http://localhost:8123/"'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError true; checkReleaseBuilds false; disable "OldTargetApi", "GradleDependency", "AndroidGradlePluginVersion" }
+}

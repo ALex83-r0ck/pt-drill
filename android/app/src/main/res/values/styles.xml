@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F3EFE3</color>
+    <color name="panel">#FFFDF7</color>
+    <color name="ink">#2B3021</color>
+    <color name="mute">#62634F</color>
+    <color name="green">#4D7729</color>
+    <color name="tan">#85561A</color>
+    <color name="track">#D8D0BA</color>
+    <color name="icon">#3E4A29</color>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorAccent">@color/green</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

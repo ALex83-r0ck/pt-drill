@@ -282,6 +282,7 @@ label.ck input{width:22px;height:22px;min-height:0;accent-color:var(--od);flex:n
 .badge svg{width:30px;height:30px;fill:none;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .badge b{font:700 17px "Barlow Condensed",sans-serif}.badge span{font-size:13px;color:var(--mute)}.badge small{font-size:12px;color:var(--mute)}
 .badge.on{opacity:1;border-color:var(--tan2)}.badge.on svg{stroke:var(--tan)}.badge.on small{color:var(--ok)}
+html.app #print{display:none}
 @media print{:root,:root[data-theme]{color-scheme:light;--ink:#000;--mute:#444;--tan:#000;--bg2:#fff}.bar,aside.rail,nav.tabs,button,select,.toast{display:none!important}body{background:#fff;color:#000}main{padding:0}section:not(#v-plan){display:none}.pd{break-inside:avoid;background:#fff;border-color:#999}.pd .body{display:block}details.pd>*{display:block}.mini b{color:#000}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -984,7 +985,24 @@ function load(){const l=read(LS);if(l)S={profile:l.profile||null,tests:l.tests||
  refreshTests();stamp();
  // Trainingszeit aus Versionen vor dem Fastentracker einmal übernehmen
  try{const t=localStorage.getItem("drill-ics");if(t){if(!S.fast?.time)setTrainTime(t);localStorage.removeItem("drill-ics")}}catch(e){}}
-function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){notify("Speichern fehlgeschlagen. Der Browser lässt keine Daten zu oder der Speicher ist voll.")}}
+/* Android-App (Ordner android/): Dort läuft diese Seite in einem Fenster und NA ist die Brücke zu Widget, Wecker, Sprachansage und Dateien.
+   Im Browser ist NA undefined */
+const NA=window.PTApp;if(NA)document.documentElement.classList.add("app");
+let naT=null;const naSync=()=>{if(NA&&!naT)naT=setTimeout(naPush,250)};
+function naPush(){
+ clearTimeout(naT);naT=null;if(!NA)return;
+ const now=new Date(),t=ymd(now),n=fastNow(),i=dayIdx(now),u=ownOn()&&ownAt(i),days=[];
+ for(let k=0;k<14;k++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k),v=ownAt(dayIdx(d)),z=slotAt(d);
+  days.push({d:ymd(d),train:ownOn()?v?v.name:"Ruhetag":!S.profile?.base?"":z==="R"?"Ruhetag":NAMES[z],water:k?(S.wgoal||1500)+(z!=="R"?500:0):waterGoal()})}
+ const done=ownOn()?!!u&&sessOn(t).some(s=>s.unit===u.id):!!S.profile?.base&&rawWeek()<=12&&slotAt(now)!=="R"&&doneKey(curWeek(),i);
+ try{NA.sync(JSON.stringify({day:t,days,done,protein:proteinToday(),proteinGoal:proteinGoal()||0,water:waterToday(),kcal:sumKcal(sessOn(t)),dark:document.documentElement.dataset.theme==="dark",alarm:!!S.fast?.note,
+  fast:n?{start:S.fast.cur.start,end:n.end,phases:phasesOf(n.goal).map(x=>({at:S.fast.cur.start+x[0]*HOUR,title:x[1],text:x[3],goal:x[0]===n.goal}))}:null}))}catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)naPush();else naSync()});
+// Datei über den Android-Speicherdialog sichern
+let naSaved=null;window.ptSaved=ok=>{naSaved?.(ok);naSaved=null};
+const naSave=(name,type,text)=>new Promise(r=>{naSaved?.(false);naSaved=r;NA.save(name,type,text)});
+function save(){naSync();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){notify("Speichern fehlgeschlagen. Der Browser lässt keine Daten zu oder der Speicher ist voll.")}}
 // Laufendes Training mitsichern, damit ein Neuladen oder ein vom Handy beendeter Tab es nicht verliert
 function saveActive(){const a=ui.active;try{if(a&&!a.finished)localStorage.setItem(LSA,JSON.stringify({at:Date.now(),a}));else localStorage.removeItem(LSA)}catch(e){}}
 
@@ -1042,9 +1060,10 @@ const fastPhase=()=>{const n=fastNow();if(!n)return "";const {l,i,p,next}=phaseA
 const markPhase=()=>{const n=fastNow();if(n)S.fast.cur.seen=phaseAt(n).i};
 function startFast(){S.fast.cur={start:Date.now(),seen:0};save();fastNote()}
 /* Mitteilung zum laufenden Fasten: steht mit festen Uhrzeiten in der Leiste und stimmt deshalb auch, wenn die App zu ist */
-const noteOk=()=>"Notification" in window&&"serviceWorker" in navigator;
-const noteOn=()=>!!S.fast?.note&&noteOk()&&Notification.permission==="granted";
+const noteOk=()=>!!NA||"Notification" in window&&"serviceWorker" in navigator;
+const noteOn=()=>!!S.fast?.note&&noteOk()&&(NA?NA.canNotify():Notification.permission==="granted");
 async function fastNote(alert){
+ if(NA)return naPush();
  if(!noteOk())return;
  try{const reg=await navigator.serviceWorker.getRegistration();if(!reg)return;const n=fastNow();
   if(!n||!noteOn())return (await reg.getNotifications({tag:"fasten"})).forEach(x=>x.close());
@@ -1059,7 +1078,7 @@ function fastTick(){
  if(i<=c.seen)return;
  c.seen=i;save();const goal=n.f>=1,fresh=n.h-p[0]<.1,busy=ui.active&&!ui.active.finished;
  notify(`${p[1]}: ${p[3]}`);
- if(fresh&&!busy){if(navigator.userActivation?.hasBeenActive!==false){if(goal)signal();else{beep(660,200);setTimeout(()=>beep(880,350),260)}}say(p[3])}
+ if(fresh&&!busy&&!(NA&&noteOn())){if(navigator.userActivation?.hasBeenActive!==false){if(goal)signal();else{beep(660,200);setTimeout(()=>beep(880,350),260)}}say(p[3])}
  fastNote(fresh&&!busy);
 }
 // Verlässlicher Wecker bei geschlossener App: Termine mit Alarm für den Kalender
@@ -1092,9 +1111,9 @@ function vFast(){
  <div class="row" style="justify-content:center;margin-top:12px">${fastBtn()}</div>
  <div class="row" style="justify-content:center;margin-top:12px"><label class="lab" for="f-start">Letzte Mahlzeit</label><input id="f-start" type="datetime-local" value="${ymd(new Date(F.cur.start))}T${at2(F.cur.start)}" style="width:auto"></div>`
  :`<p>Essensfenster heute: <b>${winText(slotAt(new Date()))} Uhr</b></p><p class="mute">Drück nach der letzten Mahlzeit, dann läuft die Uhr.</p>${fastBtn()}`}</div>
- ${n?`<div class="card" data-fphase>${fastPhase()}</div><div class="card"><h3>Bescheid geben</h3><p class="mute">Ist die App offen, hörst du bei jeder neuen Phase einen Ton und eine Ansage. Bei geschlossener App kann eine Web-App keinen Ton zur festen Uhrzeit auslösen. Dafür gibt es zwei Wege:</p>
+ ${n?`<div class="card" data-fphase>${fastPhase()}</div>${NA?`<div class="card"><h3>Fasten-Wecker</h3><p class="mute">Meldet sich ab der Fettverbrennung bei jeder neuen Phase und klingelt am Ziel, auch bei geschlossener App. Zwischen 22 und 7 Uhr kommt nur eine stille Mitteilung.</p><div class="row"><button class="${noteOn()?"ghost":""}" data-f="note" aria-pressed="${noteOn()}">${noteOn()?"Wecker ausschalten":"Wecker einschalten"}</button><button class="ghost" data-f="ton">Ton testen</button></div></div>`:`<div class="card"><h3>Bescheid geben</h3><p class="mute">Ist die App offen, hörst du bei jeder neuen Phase einen Ton und eine Ansage. Bei geschlossener App kann eine Web-App keinen Ton zur festen Uhrzeit auslösen. Dafür gibt es zwei Wege:</p>
  <div class="row">${n.f<1?'<button data-f="ics">Wecker in den Kalender</button>':""}${noteOk()?`<button class="ghost" data-f="note" aria-pressed="${noteOn()}">${noteOn()?"Mitteilung ausschalten":"In der Mitteilungsleiste zeigen"}</button>`:""}<button class="ghost" data-f="ton">Ton testen</button></div>
- <p class="note">Der Kalender klingelt mit deinem normalen Terminton, auch wenn das Handy gesperrt ist. Die Mitteilung zeigt still, wann welche Phase beginnt und wann du fertig bist.</p></div>`:""}
+ <p class="note">Der Kalender klingelt mit deinem normalen Terminton, auch wenn das Handy gesperrt ist. Die Mitteilung zeigt still, wann welche Phase beginnt und wann du fertig bist.</p></div>`}`:""}
  <div class="card"><h3>Abstimmung mit dem Training</h3><p>${fastTip()}</p><div class="scroll"><table><thead><tr><th>Tag</th><th>Einheit</th><th>Essensfenster</th></tr></thead><tbody>${DN.map((d,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);const t=slotAt(x);return `<tr${ymd(x)===ymd(new Date())?' style="color:var(--tan)"':""}><td>${d}</td><td>${NAMES[t]}</td><td>${winText(t)}</td></tr>`}).join("")}</tbody></table></div></div></div>
  <div class="stack"><div class="card"><h3>Einstellungen</h3>${setup}<div class="row" style="margin-top:14px"><button class="ghost" data-f="off">Fastentracker ausschalten</button></div></div>
  <div class="card"><h3>Verlauf</h3>${log.length?`<svg id="fchart" role="img" style="width:100%;height:220px;display:block;margin-top:10px"></svg><p class="note">Stunden pro Fastenphase, die letzten ${Math.min(10,log.length)}.</p><ul class="list">${log.slice(0,10).map(x=>{const hh=(x.end-x.start)/HOUR;return `<li><span>${fmt(ymd(new Date(x.start)))} ${at2(x.start)} bis ${at2(x.end)}</span><span class="row"><b>${dur(hh)} h${hh>=x.goal?" ✓":""}</b><button class="x" data-fdel="${esc(x.id)}" aria-label="Eintrag löschen">×</button></span></li>`}).join("")}</ul>`:'<p class="mute">Erscheint nach deiner ersten Fastenphase.</p>'}</div>
@@ -1115,6 +1134,7 @@ document.addEventListener("click",e=>{
  else if(a==="ton"){signal();return say("Du bist in der Fettverbrennung. Das machst du toll!")}
  else if(a==="note"){
   if(noteOn()){S.fast.note=false;fastNote()}
+  else if(NA){window.ptNotify=ok=>{if(!ok)return notify("Mitteilungen sind gesperrt. Erlaub sie in den Android-Einstellungen für PT Drill.");S.fast.note=true;save();render();notify("Wecker ist an.")};return NA.askNotify()}
   else return Notification.requestPermission().then(r=>{if(r!=="granted")return notify("Mitteilungen sind gesperrt. Erlaub sie in den Einstellungen des Browsers für diese Seite.");S.fast.note=true;save();fastNote();render()});
  }
  save();render();
@@ -1583,11 +1603,11 @@ function vPlan(){
 /* ----- Training / Timer ----- */
 let tick=null,ac=null;
 function beep(f=880,ms=150){try{ac=ac||new AudioContext();if(ac.state==="suspended")ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.4;o.start();o.stop(ac.currentTime+ms/1000)}catch(e){}}
-function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="de-DE";speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function say(t){if(NA)return NA.say(t);try{const u=new SpeechSynthesisUtterance(t);u.lang="de-DE";speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 // Bildschirm anlassen. Der Browser gibt die Sperre frei, sobald die App in den Hintergrund geht, deshalb beim Zurückkommen neu holen
 let wake=null,awake=false;
-async function lock(){awake=true;try{wake=await navigator.wakeLock?.request("screen")}catch(e){}}
-function unlock(){awake=false;try{wake?.release()}catch(e){}wake=null}
+async function lock(){awake=true;NA?.awake(true);try{wake=await navigator.wakeLock?.request("screen")}catch(e){}}
+function unlock(){awake=false;NA?.awake(false);try{wake?.release()}catch(e){}wake=null}
 function stopTick(){clearInterval(tick);tick=null}
 
 // Im automatischen Plan ersetzt eine Vorlage die Einheit des Tages, wenn die Art passt: Ausdauer für Ausdauer, Kraft für Kraft
@@ -1748,6 +1768,7 @@ const icsTime=x=>`${x.getFullYear()}${pad(x.getMonth()+1)}${pad(x.getDate())}T${
 function icsSave(L,name){
  L.push("END:VCALENDAR");
  const enc=new TextEncoder(),out=L.map(l=>{const r=[];let cur="",n=0;for(const ch of l){const k=enc.encode(ch).length;if(n+k>74){r.push(cur);cur=ch;n=1+k}else{cur+=ch;n+=k}}r.push(cur);return r.join("\r\n ")}).join("\r\n")+"\r\n"; // Zeilen nach RFC 5545 auf 75 Byte falten
+ if(NA)return void naSave(name,"text/calendar",out);
  const u=URL.createObjectURL(new Blob([out],{type:"text/calendar"})),el=document.createElement("a");el.href=u;el.download=name;document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
 }
 function exportIcs(){
@@ -1810,7 +1831,7 @@ document.addEventListener("submit",e=>{if(e.target.id!=="pform")return;e.prevent
 
 document.addEventListener("click",e=>{const b=e.target.closest("[data-theme-set]");if(!b)return;const t=b.dataset.themeSet;
  document.documentElement.dataset.theme=t;document.querySelector("[name=theme-color]").content=t==="dark"?"#0e110b":"#f3efe3";
- try{localStorage.setItem("drill-theme",t)}catch(e){}
+ try{localStorage.setItem("drill-theme",t)}catch(e){}naSync();
  document.querySelectorAll("[data-theme-set]").forEach(x=>x.setAttribute("aria-selected",x===b))}); // Formular bleibt stehen, Eingaben gehen nicht verloren
 
 /* ----- Hinweise ----- */
@@ -2066,6 +2087,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-bak]");if(
 async function exportData(){
  const blob=new Blob([JSON.stringify({app:"pt-drill",v:1,exported:new Date().toISOString(),profile:S.profile,tests:S.tests,sessions:S.sessions,fast:S.fast,weights:S.weights,protein:S.protein,water:S.water,wgoal:S.wgoal,own:S.own,pins:S.pins},null,1)],{type:"application/json"});
  const name=`pt-drill-backup-${ymd(new Date())}.json`,file=new File([blob],name,{type:blob.type}),ok=()=>{setBak({date:ymd(new Date()),later:null});render();notify("Backup erstellt. Bewahr die Datei am besten auch außerhalb dieses Geräts auf.")};
+ if(NA)return (await naSave(name,"application/json",await blob.text()))&&ok();
  // Am Handy, wenn möglich, über "Teilen": so landet die Datei gleich in der Cloud oder bei den Dateien
  if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[file]})){
   try{await navigator.share({files:[file]});return ok()}catch(e){if(e.name==="AbortError")return}}
@@ -2116,6 +2138,7 @@ async function importData(f){
 /* ---------- PWA ---------- */
 let wantReload=false;
 function pwa(){
+ naSync();
  try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
  if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;
  navigator.serviceWorker.register("sw.js").then(reg=>{
