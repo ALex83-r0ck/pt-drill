@@ -12,6 +12,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, m, s = 30) => { let v; for (let i = 0; i < s * 2; i++) { try { if (v = await f()) return v; } catch {} await sleep(500); } throw new Error("Zeit abgelaufen: " + m); };
 const shot = async n => writeFile(`${OUT}/${n}.png`, execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 1e8 }));
 
+// Verbindet sich frisch mit der laufenden App. Eine alte Verbindung erkennt den neuen Prozess nicht zuverlässig
+let dev = null;
+const attach = async () => {
+  for (let i = 1; ; i++) {
+    try { if (dev) await dev.close().catch(() => {}); [dev] = await _android.devices(); const p = await (await dev.webView({ pkg: PKG }, { timeout: 20000 })).page(); p.setDefaultTimeout(20000); return p; }
+    catch (e) { console.log(`Verbindung ${i} fehlgeschlagen: ${e.message.split("\n")[0]} | Prozess: ${sh(`ps -A | grep ptdrill || true`).trim()} | Sockets: ${sh("grep -o webview_devtools.* /proc/net/unix || true").trim()}`); if (i === 3) throw e; }
+  }
+};
+const kill = async () => { sh("input keyevent KEYCODE_HOME"); await sleep(1500); sh(`run-as ${PKG} kill -9 $(pidof ${PKG})`); await sleep(1000); };
+
 await mkdir(OUT, { recursive: true });
 const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript", webmanifest: "application/manifest+json", png: "image/png", css: "text/css", woff2: "font/woff2" };
 const srv = createServer(async (q, r) => {
@@ -23,7 +33,7 @@ let failed = null;
 try {
   adb("reverse", "tcp:8123", "tcp:8123"); adb("install", "-r", process.argv[2]); sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); adb("logcat", "-c");
   sh(`am start -W -n ${PKG}/${CLS}.MainActivity`);
-  const [dev] = await _android.devices(), page = await (await dev.webView({ pkg: PKG }, { timeout: 60000 })).page(); page.setDefaultTimeout(20000);
+  const page = await attach();
   await page.waitForSelector("#v-heute .brief"); check(await page.evaluate(() => typeof PTApp.sync === "function" && document.documentElement.classList.contains("app")), "Brücke vorhanden");
   // 12-Stunden-Fasten, dessen Ziel in 25 Sekunden erreicht ist
   const goal = await page.evaluate(() => {
@@ -37,18 +47,23 @@ try {
   await until(() => sh("dumpsys notification --noredact").includes("Fasten bis"), "Laufende Mitteilung fehlt"); await shot("app");
   sh(`am start -W -n ${PKG}/${CLS}.PreviewActivity`); await sleep(1500); await shot("widget");
   // App beenden wie das System es tut. Der Wecker muss trotzdem auslösen
-  sh("input keyevent KEYCODE_HOME"); await sleep(1500); sh(`run-as ${PKG} kill -9 $(pidof ${PKG})`); await sleep(1000);
+  await kill();
   const alive = (() => { try { return sh(`pidof ${PKG}`).trim(); } catch { return ""; } })(); check(!alive, "App ist beendet: " + alive); check(Date.now() < goal, "Zeitplan: Test war zu langsam, Ziel schon vorbei");
   await until(() => sh("dumpsys notification --noredact").includes("Ziel erreicht"), "Wecker löst bei beendeter App nicht aus", 45);
   console.log(`ok: Wecker nach ${Math.round((Date.now() - goal) / 1000)} s`); sh("cmd statusbar expand-notifications"); await sleep(4000); await shot("mitteilung"); sh("cmd statusbar collapse");
-  // Tipp auf Fasten öffnet die richtige Seite
-  sh(`am start -W -n ${PKG}/${CLS}.MainActivity --es page fasten`);
-  const p2 = await (await dev.webView({ pkg: PKG }, { timeout: 60000 })).page(); await p2.waitForSelector("#v-fasten [data-fdial]"); check((await p2.locator("#v-fasten").innerText()).includes("Wecker ausschalten"), "Fastenseite öffnet"); await shot("fasten");
+  // Tipp auf Fasten öffnet die richtige Seite, auch wenn die App vorher beendet war. Mehrmals, weil es auf den Zeitpunkt ankommt
+  let p2;
+  for (let i = 1; i <= 4; i++) {
+    if (i > 1) await kill();
+    sh(`am start -W -n ${PKG}/${CLS}.MainActivity --es page fasten`); p2 = await attach(); await p2.waitForSelector("#v-fasten [data-fdial]");
+    check((await p2.locator("#v-fasten").innerText()).includes("Wecker ausschalten"), "Fastenseite öffnet, Durchgang " + i);
+  }
+  await shot("fasten");
   // Offline: Server weg, Seite kommt aus dem Speicher
-  await until(() => p2.evaluate(async () => !!(await caches.match("index.html"))), "Offline-Speicher fehlt"); srv.close(); srv.closeAllConnections(); const gone = p2.waitForEvent("close", { timeout: 20000 }); sh(`am force-stop ${PKG}`); await gone; await sleep(1500); sh(`am start -W -n ${PKG}/${CLS}.MainActivity`);
-  const p3 = await (await dev.webView({ pkg: PKG }, { timeout: 60000 })).page(); await p3.waitForSelector("#v-heute .gauges"); check((await p3.locator(".gauges").innerText()).includes("122,5"), "Offline-Start mit Daten"); await shot("offline");
+  await until(() => p2.evaluate(async () => !!(await caches.match("index.html"))), "Offline-Speicher fehlt"); srv.close(); srv.closeAllConnections(); sh(`am force-stop ${PKG}`); await sleep(1500); sh(`am start -W -n ${PKG}/${CLS}.MainActivity`);
+  const p3 = await attach(); await p3.waitForSelector("#v-heute .gauges"); check((await p3.locator(".gauges").innerText()).includes("122,5"), "Offline-Start mit Daten"); await shot("offline");
 } catch (e) { failed = e; try { await shot("fehler"); } catch {} }
 const log = adb("logcat", "-d", "-v", "brief"); await writeFile(`${OUT}/logcat.txt`, log);
 const crash = log.split("\n").filter(l => /FATAL EXCEPTION|E\/AndroidRuntime.*ptdrill/.test(l));
-if (failed || crash.length) { console.error(failed || "Absturz", crash.slice(0, 5).join("\n")); process.exit(1); }
+if (failed || crash.length) { console.error(failed || "Absturz", crash.slice(0, 5).join("\n")); console.error(log.split("\n").filter(l => /ptdrill|AndroidRuntime|WebViewFactory|cr_/.test(l)).slice(-40).join("\n").slice(0, 12000)); process.exit(1); }
 console.log("App-Test bestanden."); process.exit(0);
