@@ -41,12 +41,12 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
           (yes || true) | "$SDK/sdkmanager" --install "platforms;android-34" "build-tools;35.0.0" > /dev/null 2>&1
-          (yes || true) | "$SDK/sdkmanager" --install platform-tools emulator "system-images;android-34;google_apis;x86_64" > sdk.log 2>&1 & A=$!
+          (yes || true) | "$SDK/sdkmanager" --install platform-tools emulator "system-images;android-34;default;x86_64" > sdk.log 2>&1 & A=$!
           npm install --no-save --no-package-lock playwright@1.63.0 & B=$!
           (cd android && ./gradlew --no-daemon -q assembleDebug lintDebug) & C=$!
           wait $B; wait $C; wait $A || { tail -20 sdk.log; exit 1; }
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$SDK/avdmanager" create avd -n test -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+          echo no | "$SDK/avdmanager" create avd -n test -k "system-images;android-34;default;x86_64" -d pixel_6
 
       - name: Emulator starten
         timeout-minutes: 6
