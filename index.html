@@ -227,7 +227,10 @@ label.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;
 label.btn:focus-within{outline:2px solid var(--tan);outline-offset:2px}
 .tgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
 .tcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:8px;align-content:start}
-.tcard .thumb{width:100%;height:110px}
+.tcard .thumb{width:100%;height:110px}.tcard .how{margin:0;font-size:15px;line-height:1.45}.tcard .how b{color:var(--tan)}
+#tbox{position:sticky;top:calc(72px + env(safe-area-inset-top));z-index:3;margin-bottom:14px;background:var(--panel);border:2px solid var(--od);border-radius:14px;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;box-shadow:0 8px 24px #0004}
+#tbox[hidden]{display:none}#tclk{font:400 clamp(52px,12vw,96px)/1 "Saira Stencil One",sans-serif;font-variant-numeric:tabular-nums}#tbox.end{border-color:var(--red)}
+@media(min-width:900px){#tbox{top:12px}}
 .tcard label{font:700 18px "Barlow Condensed",sans-serif}
 .tcard input{font:700 24px "Barlow Condensed",sans-serif;text-align:center}
 .h1{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:14px}
@@ -1413,7 +1416,7 @@ function vPlan(){
 
 /* ----- Training / Timer ----- */
 let tick=null,ac=null;
-function beep(f=880,ms=150){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.15;o.start();o.stop(ac.currentTime+ms/1000)}catch(e){}}
+function beep(f=880,ms=150){try{ac=ac||new AudioContext();if(ac.state==="suspended")ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.4;o.start();o.stop(ac.currentTime+ms/1000)}catch(e){}}
 function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="de-DE";speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 // Bildschirm anlassen. Der Browser gibt die Sperre frei, sobald die App in den Hintergrund geht, deshalb beim Zurückkommen neu holen
 let wake=null,awake=false;
@@ -1538,11 +1541,23 @@ function paint(){const c=$("cnt"),a=ui.active;if(!c||!a)return;c.textContent=clo
  title()}
 
 /* ----- Test ----- */
+// Was genau zu tun ist, wie lange und wann Schluss ist. Ein Soll gibt es nicht, die Zahl ist der Startwert für den Plan
+function testHow(k,e,secs){
+ const min=secs/60,L=lvl();
+ if(k==="plank")return `<b>So lange du kannst.</b> Die Stoppuhr läuft hoch. Stopp, sobald die Hüfte durchhängt oder du die Luft anhältst.`;
+ if(secs)return `<b>${min} ${min===1?"Minute":"Minuten"} Zeit.</b> So viele saubere Wiederholungen wie möglich${e==="march"?", jedes Knie zählt einzeln":e==="bug"?", jedes Strecken zählt einzeln":""}. Kurz ausruhen ist erlaubt, die Uhr läuft weiter.`;
+ const base=`<b>Ohne Zeitlimit, am Stück.</b> Mach weiter, bis die nächste Wiederholung nicht mehr sauber geht. Keine Pause dazwischen.`;
+ return base+(k==="push"?` Zur Einordnung: ${L>0?`unter ${DOWN} wird es eine Stufe leichter, `:""}${L<lvlMax()?`${L>0?DOWN+" bis "+(UP-1):"bis "+(UP-1)} passt die Stufe, ab ${UP} kommt die nächste.`:`ab ${DOWN} passt die Stufe.`}`:e==="doorrow"?" Teste beide Arme und trag den schwächeren ein.":"");
+}
+const testMode=(k,secs)=>k==="plank"?"up":secs?"down":"free";
 function vTest(){
  const d=ui.draft;
- $("v-test").innerHTML=`<div class="h1"><div><span class="lab">Saubere Ausführung zählt, halbe Wiederholungen nicht</span><h2>${S.profile?.base?"NEUER TEST":"EINSTUFUNG"}</h2></div></div>
- <p class="mute">Zwischen den Übungen 3 bis 5 Minuten Pause. Was du nicht schaffst, trägst du mit 0 ein.</p>
- <form id="tform"><div class="tgrid">${TESTS.map(([k,n,u,e,secs])=>`<div class="tcard"><div class="thumb">${anim(e)}</div><label for="t-${k}">${esc(n)}</label><input id="t-${k}" name="${k}" type="number" inputmode="numeric" min="0" max="999" required value="${d[k]??""}" placeholder="${u}">${secs?`<button class="ghost" type="button" data-tt="${secs}">Timer ${clock(secs)}</button>`:""}</div>`).join("")}</div>
+ $("v-test").innerHTML=`<div class="h1"><div><span class="lab">Saubere Ausführung zählt, halbe Wiederholungen nicht</span><h2>${S.profile?.base?"NEUER TEST":"EINSTUFUNG"}</h2></div><button class="ghost" type="button" data-sound>Ton testen</button></div>
+ <div class="card" style="margin-bottom:14px"><p style="margin-top:0">Fünf Übungen, zusammen etwa 20 Minuten. Bei jeder: <b>Start drücken, 5 Sekunden bereit machen, beim Signal loslegen</b>, danach die Zahl eintragen und 3 bis 5 Minuten Pause.</p><p class="note">Es gibt kein Soll, das du schaffen musst. Auch 3 oder 0 ist ein gültiger Startwert, der Plan rechnet damit. Mach vorher 3 Minuten lockeres Aufwärmen. Bei Schmerzen aufhören.</p></div>
+ <div id="tbox" role="timer" hidden><div><span class="lab" id="tlab"></span><div id="tclk">0</div></div><button id="tstop" type="button" class="hot" data-tstop style="min-height:56px">Stopp</button><p class="note" id="tmsg" style="grid-column:1/-1;margin:0" role="status"></p></div>
+ <form id="tform"><div class="tgrid">${TESTS.map(([k,n,u,e,secs],i)=>{const l=testsOf(k).pop();return `<div class="tcard"><div class="thumb">${anim(e)}</div><label for="t-${k}">${i+1}. ${esc(n)}</label><p class="how">${testHow(k,e,secs)}</p>${l?`<span class="note">Letztes Mal: ${testVal(l,k)}${k==="plank"?" s":""}</span>`:""}
+ <button type="button" data-tt="${k}">${secs?`Start · ${clock(secs)} min`:k==="plank"?"Start · Stoppuhr":"Start · ohne Zeitlimit"}</button><input id="t-${k}" name="${k}" type="number" inputmode="numeric" min="0" max="999" required value="${d[k]??""}" placeholder="${k==="plank"?"Sekunden":"Anzahl"}" title="${u}">
+ <div class="row"><button class="ghost" type="button" data-ex="${e}">Ausführung</button>${i<TESTS.length-1?`<button class="ghost" type="button" data-trest="${TESTS[i+1][0]}">Pause 3:00</button>`:""}</div></div>`}).join("")}</div>
  <div class="row" style="margin-top:16px"><button class="hot" type="submit" style="min-height:52px">Speichern und Plan berechnen</button></div></form>
  ${S.profile?.base?"":'<p class="note">Der Plan startet in der aktuellen Woche (Montag).</p>'}${S.profile?.body?"":'<p class="note">Tipp: Lege vorher ein <a href="#profil" style="color:var(--tan)">Profil</a> an, dann passen die Testübungen zu deinen Gelenken.</p>'}`;
 }
@@ -1768,7 +1783,10 @@ document.addEventListener("click",e=>{
   const start=ymd(monday(new Date()));S.sessions.forEach(s=>{if(s.date>=start&&s.week)s.week=1});S.profile={...S.profile,start};ui.view=null;save();return render()}
  if(b.dataset.pw){ui.nextView=+b.dataset.pw;return go("plan")}
  if(b.id==="print"){document.querySelectorAll("details.pd").forEach(d=>d.open=true);try{window.print()}catch(e){}return}
- if(b.dataset.tt)return testTimer(b);
+ if(b.dataset.tt){const [k,n,,,secs]=TESTS.find(t=>t[0]===b.dataset.tt);return testClock(testMode(k,secs),k,n,secs)}
+ if(b.dataset.trest){const t=TESTS.find(t=>t[0]===b.dataset.trest);return testClock("rest",t[0],t[1],180)}
+ if("tstop" in b.dataset)return testStop();
+ if("sound" in b.dataset){signal();say("Der Ton funktioniert");return notify("Nichts gehört? Lautstärke hochdrehen und den Lautlos-Modus am Handy ausschalten.")}
  if(b.id==="exp")return exportData();
  if(b.id==="reload"){wantReload=true;navigator.serviceWorker?.getRegistration().then(r=>{if(r?.waiting)r.waiting.postMessage("skipWaiting");else location.reload()});return}
  if(!a||a.finished)return;
@@ -1807,17 +1825,45 @@ document.addEventListener("keydown",e=>{
  if(ui.route==="plan"&&(k==="ArrowLeft"||k==="ArrowRight")){e.preventDefault();ui.view=Math.max(1,Math.min(12,(ui.view||curWeek())+(k==="ArrowLeft"?-1:1)));return vPlan()}
  if(/^[1-5]$/.test(k)&&!(a&&!a.finished&&ui.route==="training")){e.preventDefault();go(ROUTES[k-1])}
 });
-let tt=null;
-function stopTest(){clearInterval(tt);tt=null;if(!ui.active||ui.active.finished)unlock()}
-function testTimer(b){
- const total=+b.dataset.tt;document.querySelectorAll("[data-tt]").forEach(x=>x.textContent="Timer "+clock(+x.dataset.tt));
- if(b.dataset.on){delete b.dataset.on;return stopTest()}
- document.querySelectorAll("[data-tt]").forEach(x=>delete x.dataset.on);clearInterval(tt);b.dataset.on=1;lock();beep(880);
- const end=Date.now()+total*1000;let l=total;b.textContent=clock(l)+" · Stopp";
- tt=setInterval(()=>{const n=Math.max(0,Math.ceil((end-Date.now())/1000));if(n===l)return;l=n;
-  if(l>0){b.textContent=clock(l)+" · Stopp";if(l<=3)beep(660);return}
-  beep(990,500);delete b.dataset.on;b.textContent="Zeit um";stopTest()},250);
+/* Uhr für den Test. mode: "down" Zeit läuft ab, "up" Stoppuhr trägt die Sekunden ein, "free" ohne Limit, "rest" Pause.
+   Vor jeder Übung 5 Sekunden zum Bereitmachen */
+let tt=null,tc=null;
+function stopTest(){clearInterval(tt);tt=null;tc=null;if(!ui.active||ui.active.finished)unlock()}
+// Dreifacher Ton am Ende, dazu Vibration, wo es sie gibt
+function signal(){[0,350,700].forEach((d,i)=>setTimeout(()=>beep(990,i===2?600:220),d));try{navigator.vibrate?.([200,150,200,150,500])}catch(e){}}
+function testPaint(lab,clk,msg,btn){const x=$("tbox");if(!x)return;x.hidden=false;$("tlab").textContent=lab;$("tclk").textContent=clk;if(msg!=null)$("tmsg").textContent=msg;if(btn!=null){$("tstop").textContent=btn;$("tstop").hidden=!btn}}
+function testClock(mode,k,n,secs=0){
+ stopTest();lock();$("tbox").classList.remove("end");
+ tc={mode,k,n,secs,phase:mode==="rest"?"run":"ready",at:Date.now(),last:null};
+ if(mode==="rest")testPaint(`Pause · danach ${n}`,clock(secs),"Trinken, locker gehen, durchatmen. Zum Ende kommt ein Signal.","Beenden");
+ else{testPaint(`Bereit machen · ${n}`,"5","Beim langen Ton geht es los.","Abbrechen");say(`${n}. Bereit machen`)}
+ $("tstop").focus({preventScroll:true});tt=setInterval(testTick,100);
 }
+function testTick(){
+ const c=tc;if(!c)return;const el=(Date.now()-c.at)/1000;
+ if(c.phase==="ready"){const l=Math.ceil(5-el);if(l>0){if(l!==c.last){c.last=l;$("tclk").textContent=l;if(l<=3)beep(660)}return}
+  c.phase="run";c.at=Date.now();c.last=null;beep(1100,700);say("Los");
+  return testPaint(c.n,c.mode==="down"?clock(c.secs):"0",c.mode==="down"?"Zähl leise mit. Zur Halbzeit und 10 Sekunden vor Schluss sagt die App Bescheid.":c.mode==="up"?"Drück Stopp, sobald die Haltung nachgibt. Die Sekunden werden eingetragen.":"Zähl mit, bis keine saubere Wiederholung mehr geht. Dann Fertig drücken.",c.mode==="down"?"Abbrechen":c.mode==="up"?"Stopp":"Fertig")}
+ if(c.mode==="up"||c.mode==="free"){const t=Math.floor(el);if(t!==c.last){c.last=t;$("tclk").textContent=clock(t);if(c.mode==="up"&&t&&t%30===0)beep(880)}return}
+ const l=Math.max(0,Math.ceil(c.secs-el));if(l===c.last)return;const was=c.last??c.secs+1,past=x=>was>x&&l<=x&&l>0;c.last=l;$("tclk").textContent=clock(l);
+ if(l>0){if(c.mode==="down"&&past(c.secs/2)){beep(880,300);say("Halbzeit")}else if(past(10)){beep(880,300);say(c.mode==="rest"?"Gleich geht es weiter":"Noch 10 Sekunden")}else if(l<=3)beep(660);return}
+ testEnd();
+}
+function testEnd(){
+ const {mode,k,n}=tc;stopTest();signal();$("tbox").classList.add("end");
+ if(mode==="rest"){say(`Weiter mit ${n}`);testPaint("Pause vorbei","0",`Weiter mit: ${n}. Drück dort auf Start.`,"");return testGo(k,"[data-tt]")}
+ say("Zeit um. Trag deine Wiederholungen ein");testPaint(n,"Zeit um","Trag deine Wiederholungen ein, danach Pause.","");testGo(k,"input");
+}
+function testStop(){
+ const c=tc;if(!c)return;const t=Math.floor((Date.now()-c.at)/1000),run=c.phase==="run";stopTest();
+ if(!run||c.mode==="down"||c.mode==="rest"){$("tbox").hidden=true;return}
+ beep(990,400);
+ if(c.mode==="up"){const v=Math.min(999,t);$("t-"+c.k).value=v;ui.draft[c.k]=v;testPaint(c.n,clock(v),`${v} Sekunden eingetragen. Jetzt Pause.`,"")}
+ else testPaint(c.n,clock(t),"Trag deine Wiederholungen ein, danach Pause.","");
+ testGo(c.k,c.mode==="up"?"[data-trest],input":"input");
+}
+// Zur passenden Karte springen, mit Tastatur geht es dort direkt weiter
+function testGo(k,sel){const x=$("t-"+k)?.closest(".tcard");if(!x)return;x.scrollIntoView({block:"center",behavior:"smooth"});x.querySelector(sel)?.focus({preventScroll:true})}
 document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="tform")saveTest(e.target)});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-pain]");if(!b)return;const f=ui.active?.finished;if(!f)return;
  const v=+b.dataset.pain;f.pain=v; // f ist derselbe Eintrag wie in S.sessions

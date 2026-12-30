@@ -339,8 +339,32 @@ async function moves() {
   await p.goto(URL_ + "#tracker"); await p.click("#t-move [data-del]"); await p.click("#t-move [data-del]"); check((await p.state()).sessions.length === 1 && (await p.text("#t-move")).includes("0 kcal heute"), "Löschen falsch"); await p.done();
 }
 
-const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung"];
-const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves()]);
+// Einstufungstest: Anleitung, Uhr und Signale
+async function testGuide() {
+  for (const width of [390, 1366]) {
+    const p = await open({ profile: profile({ weight: 120, height: 180, joints: ["knie"] }) }, "test", width);
+    await p.evaluate(() => { window.__f = []; const o = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function () { window.__f.push(this.frequency.value); return o.call(this); }; });
+    const beeps = async () => p.evaluate(() => window.__f.splice(0)), t = await p.text("#v-test"), sec = async n => { await p.clock.runFor(n * 1000); };
+    check(/2 Minuten Zeit/.test(t) && /Ohne Zeitlimit, am Stück/.test(t) && /So lange du kannst/.test(t) && /ab 20 kommt die nächste/.test(t) && /schwächeren ein/.test(t) && !/undefined|NaN/.test(t), "Anleitung unvollständig: " + t);
+    check(await p.locator("[data-tt]").count() === 5, "Nicht jede Übung hat einen Startknopf"); await p.shot("test-" + width);
+    // Dead Bug: 5 s bereit machen, 2 Minuten, Schlusston
+    await p.click('[data-tt="sit"]'); check((await p.text("#tlab")).includes("Bereit machen"), "Vorbereitung fehlt"); await sec(5.3);
+    check((await beeps()).includes(1100) && /^(2:00|1:5\d)$/.test(await p.text("#tclk")), "Startsignal fehlt: " + await p.text("#tclk")); if (SHOTS) await p.screenshot({ path: `${SHOTS}/own-testuhr-${width}.png` });
+    await sec(118); check((await beeps()).filter(x => x === 880).length === 2, "Halbzeit oder 10-Sekunden-Signal fehlt"); await sec(4);
+    check((await beeps()).filter(x => x === 990).length === 3 && (await p.text("#tclk")) === "Zeit um", "Schlusssignal fehlt"); check(await p.evaluate(() => document.activeElement.id) === "t-sit", "Feld nicht angesprungen");
+    await p.fill("#t-sit", "18");
+    // Pause, dann Stoppuhr mit der Leertaste stoppen
+    await p.click('[data-trest="plank"]'); await sec(181); await sec(1); check((await p.text("#tmsg")).includes("Weiter mit") && await p.evaluate(() => document.activeElement.dataset.tt) === "plank", "Pause führt nicht weiter");
+    await p.click('[data-tt="plank"]'); await sec(5.3); await sec(42); await p.keyboard.press("Space"); const v = +await p.inputValue("#t-plank"); check(v >= 41 && v <= 43, "Stoppuhr trägt falsch ein: " + v);
+    // Abbrechen beim Bereitmachen trägt nichts ein, Eingaben bleiben
+    await p.click('[data-tt="push"]'); await sec(2); await p.click("#tstop"); check(await p.locator("#tbox").isHidden() && await p.inputValue("#t-push") === "" && await p.inputValue("#t-sit") === "18", "Abbrechen falsch");
+    await p.click('[data-tt="push"]'); await sec(5.3); await sec(20); await p.click("#tstop"); await p.fill("#t-push", "12"); await p.fill("#t-pull", "5"); await p.fill("#t-burp", "40");
+    await p.click("text=Speichern und Plan berechnen"); await p.waitForSelector("#v-heute .exs"); check((await p.state()).tests[0].sit === 18, "Test nicht gespeichert"); await p.done();
+  }
+}
+
+const names = ["Einrichten", "Training", "Gewichtssperre", "Knie und Wechsel", "Frühere Fehler", "Steigerung", "Backup-Erinnerung", "Stationsübungen", "Ausblick", "Tracker", "Vorlagen", "Fünf Tage", "Bewegung", "Einstufungstest"];
+const res = await Promise.allSettled([setup(), train(), limit(), knee(), regress(), progress(), backup(), gym(), outlook(), tracker(), templates(), fiveDays(), moves(), testGuide()]);
 res.forEach((r, i) => { if (r.status === "rejected") { console.error(`${names[i]} fehlgeschlagen:`, r.reason.message); process.exitCode = 1; } });
 if (errors.length) { console.error("JavaScript-Fehler:\n" + errors.join("\n")); process.exitCode = 1; }
 if (!process.exitCode) console.log("Eigener Plan und Station bestanden.");

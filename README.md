@@ -48,6 +48,8 @@ Heimtraining im Militärstil für Smartphone und Desktop, mit dem eigenen Körpe
 | Unterarmstütz (BMI ab 30 oder Schulter: erhöht) | Haltezeit in Sekunden |
 | Burpees (Knie oder Schulter: Knieheben 1 Minute, BMI ab 30: Knieheben, Alter: Step-back-Burpees) | Wiederholungen in 3 Minuten |
 
+Jede Übung zeigt, wie lange und bis wann sie geht, und hat einen Startknopf: 5 Sekunden bereit machen, Startsignal, Ansage zur Halbzeit und 10 Sekunden vor Schluss, dreifacher Ton am Ende. Beim Unterarmstütz trägt die Stoppuhr die Sekunden selbst ein. Dazu gibt es eine Pausenuhr mit 3 Minuten.
+
 Neu getestet wird am Samstag der Wochen 4, 8 und 12. Der Freitag davor ist frei, damit du ausgeruht testest. Danach passt sich der Plan an.
 
 ## Wochenplan
