@@ -45,8 +45,8 @@ try {
   sh(`am start -W -n ${PKG}/${CLS}.MainActivity --es page fasten`);
   const p2 = await (await dev.webView({ pkg: PKG }, { timeout: 60000 })).page(); await p2.waitForSelector("#v-fasten [data-fdial]"); check((await p2.locator("#v-fasten").innerText()).includes("Wecker ausschalten"), "Fastenseite öffnet"); await shot("fasten");
   // Offline: Server weg, Seite kommt aus dem Speicher
-  await until(() => p2.evaluate(async () => !!(await caches.match("index.html"))), "Offline-Speicher fehlt"); srv.close(); srv.closeAllConnections(); sh(`am force-stop ${PKG}`); sh(`am start -W -n ${PKG}/${CLS}.MainActivity`);
-  const p3 = await (await dev.webView({ pkg: PKG }, { timeout: 60000 })).page(); await p3.waitForSelector("#v-heute .gauges"); check((await p3.locator(".gauges").innerText()).includes("122,5"), "Offline-Start mit Daten");
+  await until(() => p2.evaluate(async () => !!(await caches.match("index.html"))), "Offline-Speicher fehlt"); srv.close(); srv.closeAllConnections(); const gone = p2.waitForEvent("close", { timeout: 20000 }); sh(`am force-stop ${PKG}`); await gone; await sleep(1500); sh(`am start -W -n ${PKG}/${CLS}.MainActivity`);
+  const p3 = await (await dev.webView({ pkg: PKG }, { timeout: 60000 })).page(); await p3.waitForSelector("#v-heute .gauges"); check((await p3.locator(".gauges").innerText()).includes("122,5"), "Offline-Start mit Daten"); await shot("offline");
 } catch (e) { failed = e; try { await shot("fehler"); } catch {} }
 const log = adb("logcat", "-d", "-v", "brief"); await writeFile(`${OUT}/logcat.txt`, log);
 const crash = log.split("\n").filter(l => /FATAL EXCEPTION|E\/AndroidRuntime.*ptdrill/.test(l));
